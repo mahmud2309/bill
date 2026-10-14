@@ -62,7 +62,6 @@ export default function Profile() {
         .upsert({
           id: user.id,
           email: user.email,
-          role: profile?.role || 'user',
           employee_name: form.employeeName,
           employee_id:   form.employeeId,
           designation:   form.designation,

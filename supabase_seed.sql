@@ -5,7 +5,7 @@
 -- 1. Enable required extensions (pgcrypto)
 -- 2. Create the tables (profiles, claims)
 -- 3. Set up Auth syncing triggers
--- 4. Create the Admin account (admin@gmail.com / 12345678)
+-- 4. (Admin account must be created manually — see section 4)
 -- 5. Set Row Level Security (RLS) policies
 -- ─────────────────────────────────────────────────────────────────────────────
 
@@ -78,58 +78,11 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
--- 4. CREATE ADMIN ACCOUNT
--- Note: This uses the crypt function from pgcrypto to hash the password '12345678'
-do $$
-declare
-  new_user_id uuid := gen_random_uuid();
-begin
-  -- Check if admin already exists to avoid errors
-  if not exists (select 1 from auth.users where email = 'admin@gmail.com') then
-    -- Insert into auth.users
-    insert into auth.users (
-      instance_id, id, aud, role, email, encrypted_password, 
-      email_confirmed_at, recovery_sent_at, last_sign_in_at, 
-      raw_app_meta_data, raw_user_meta_data, created_at, updated_at, 
-      confirmation_token, email_change, email_change_token_new, recovery_token
-    )
-    values (
-      '00000000-0000-0000-0000-000000000000',
-      new_user_id,
-      'authenticated',
-      'authenticated',
-      'admin@gmail.com',
-      extensions.crypt('12345678', extensions.gen_salt('bf')),
-      now(),
-      now(),
-      now(),
-      '{"provider":"email","providers":["email"]}',
-      '{}',
-      now(),
-      now(),
-      '', '', '', ''
-    );
-
-    -- Ensure the identity is also created (required for some Supabase versions)
-    insert into auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
-    values (
-      gen_random_uuid(),
-      new_user_id,
-      format('{"sub":"%s","email":"admin@gmail.com"}', new_user_id)::jsonb,
-      'email',
-      new_user_id,
-      now(),
-      now(),
-      now()
-    );
-
-    -- Update the profile role to admin
-    -- (The trigger handle_new_user will have already inserted a 'user' profile)
-    update public.profiles 
-    set role = 'admin' 
-    where id = new_user_id;
-  end if;
-end $$;
+-- 4. ADMIN ACCOUNT
+-- No admin is created here (a hardcoded password was removed for security).
+-- Create the admin manually: Supabase Dashboard → Authentication → Add user
+-- (strong password), then in SQL Editor run:
+--   update public.profiles set role = 'admin' where email = 'you@example.com';
 
 -- 5. RLS POLICIES (Security)
 alter table public.profiles enable row level security;

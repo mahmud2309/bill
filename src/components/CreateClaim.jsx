@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { generateClaimPDF } from '../utils/pdfGenerator'
+import { computeClaimTotals } from '../utils/claimTotals'
 import PDFPreviewModal from './PDFPreviewModal'
 import {
   User, MapPin, ChevronRight, ChevronLeft,
@@ -99,12 +100,8 @@ export default function CreateClaim() {
   const removeExtraCost = (id) => setExtraCosts(prev => prev.filter(c => c.id !== id))
 
   // Calculations
-  const tripTotal = rows.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0)
-  const mealTotal = Object.values(form.meals).reduce((sum, m) => sum + (m.selected ? (parseFloat(m.amount) || 0) : 0), 0)
-  const extraTotal = extraCosts.reduce((s, c) => s + (parseFloat(c.amount) || 0), 0)
-  const totalBill = tripTotal + mealTotal + extraTotal
-  const advanceAmt = parseFloat(form.advanceBill) || 0
-  const due = totalBill - advanceAmt
+  const { tripTotal, mealTotal, extraTotal, totalBill, advanceAmt, due } =
+    computeClaimTotals({ rows, meals: form.meals, extraCosts, advanceBill: form.advanceBill })
 
   function parseTextToItinerary(text, defaultDate) {
     const result = {

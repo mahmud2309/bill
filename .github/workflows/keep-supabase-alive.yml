@@ -2,50 +2,25 @@ name: Keep Supabase Project Alive
 
 on:
   schedule:
-    # Runs every 3 days at 00:00 UTC (Supabase Free tier pauses after 7 days of inactivity)
+    # Every 3 days at 00:00 UTC (Supabase Free tier pauses after 7 days of inactivity)
     - cron: '0 0 */3 * *'
-  workflow_dispatch: # Allows manual trigger anytime from GitHub Actions tab
+  workflow_dispatch:
 
 jobs:
   ping-supabase:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping and Log to Supabase Database
+      - name: Read-only ping
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          URL="${SUPABASE_URL:-https://wambddefseniqodzrweu.supabase.co}"
-          KEY="${SUPABASE_ANON_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndhbWJkZGVmc2VuaXFvZHpyd2V1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2ODU1OTIsImV4cCI6MjA5MzI2MTU5Mn0.XZBPCl4J9WWgBw83oxyJk-BPFa39stEJkya4MmLTFgk}"
-          
-          echo "Inserting ping record into Supabase database table..."
-          
-          # Insert ping record into Supabase table 'ping_logs'
-          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-            -X POST "$URL/rest/v1/ping_logs" \
-            -H "apikey: $KEY" \
-            -H "Authorization: Bearer $KEY" \
-            -H "Content-Type: application/json" \
-            -H "Prefer: return=minimal" \
-            -d '{"source": "github_action", "status": "active"}')
-            
-          echo "Database Insert HTTP Status Code: $HTTP_STATUS"
-          
-          if [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ]; then
-            echo "SUCCESS: Ping record successfully inserted into Supabase database!"
-          else
-            echo "Notice: Table 'ping_logs' insert returned HTTP $HTTP_STATUS. Falling back to REST API read ping..."
-            # Fallback to GET REST API root ping
-            FALLBACK_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-              -H "apikey: $KEY" \
-              -H "Authorization: Bearer $KEY" \
-              "$URL/rest/v1/")
-            echo "Fallback HTTP Status Code: $FALLBACK_STATUS"
-            if [ "$FALLBACK_STATUS" -ge 200 ] && [ "$FALLBACK_STATUS" -lt 400 ]; then
-              echo "SUCCESS: REST API read ping succeeded!"
-            else
-              echo "ERROR: Failed to reach Supabase. HTTP status: $FALLBACK_STATUS"
-              exit 1
-            fi
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "ERROR: set SUPABASE_URL and SUPABASE_ANON_KEY repository secrets"; exit 1
           fi
-
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            "$SUPABASE_URL/rest/v1/")
+          echo "HTTP $STATUS"
+          if [ "$STATUS" -ge 200 ] && [ "$STATUS" -lt 400 ]; then echo "Supabase is awake"; else exit 1; fi

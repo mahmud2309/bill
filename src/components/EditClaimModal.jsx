@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
+import { computeClaimTotals } from '../utils/claimTotals'
 import { X, Save, AlertCircle, Plus, Trash2, Receipt } from 'lucide-react'
 
 export default function EditClaimModal({ claim, onClose, onSuccess }) {
@@ -37,7 +38,9 @@ export default function EditClaimModal({ claim, onClose, onSuccess }) {
       } else if (parseFloat(claim.dinner) > 0) {
         setForm(f => ({ ...f, meals: { ...f.meals, Dinner: { selected: true, amount: String(claim.dinner), remark: '' } } }))
       }
-    } catch(e) {}
+    } catch (e) {
+      console.warn('Could not parse saved meals for this claim:', e)
+    }
   }, [claim])
 
   const upd = (k, v) => setForm(f => ({ ...f, [k]: v }))
@@ -49,12 +52,8 @@ export default function EditClaimModal({ claim, onClose, onSuccess }) {
   const updExtraCost = (id, field, val) => setExtraCosts(prev => prev.map(c => c.id === id ? { ...c, [field]: val } : c))
   const removeExtraCost = (id) => setExtraCosts(prev => prev.filter(c => c.id !== id))
 
-  const tripTotal = rows.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0)
-  const mealTotal = Object.values(form.meals).reduce((sum, m) => sum + (m.selected ? (parseFloat(m.amount) || 0) : 0), 0)
-  const extraTotal = extraCosts.reduce((s, c) => s + (parseFloat(c.amount) || 0), 0)
-  const totalBill = tripTotal + mealTotal + extraTotal
-  const advanceAmt = parseFloat(form.advanceBill) || 0
-  const due = totalBill - advanceAmt
+  const { tripTotal, mealTotal, extraTotal, totalBill, advanceAmt, due } =
+    computeClaimTotals({ rows, meals: form.meals, extraCosts, advanceBill: form.advanceBill })
 
   const handleSubmit = async () => {
     setSubmitting(true)
@@ -74,28 +73,7 @@ export default function EditClaimModal({ claim, onClose, onSuccess }) {
       }).eq('id', claim.id)
       if (err1) throw err1
 
-      // 2. Insert audit history
-      const diffSummary = []
-      if (parseFloat(claim.total_amount) !== totalBill) diffSummary.push(`Total changed from Tk ${claim.total_amount} to Tk ${totalBill}`)
-      if (claim.purpose !== form.purpose) diffSummary.push('Purpose updated')
-      if (parseFloat(claim.advance_bill) !== advanceAmt) diffSummary.push('Advance bill updated')
-      if (JSON.stringify(claim.itinerary) !== JSON.stringify(rows)) diffSummary.push('Itinerary modified')
-      if (JSON.stringify(claim.extra_costs || []) !== JSON.stringify(extraCosts)) diffSummary.push('Extra costs updated')
-      
-      const { error: err2 } = await supabase.from('claim_edits').insert([{
-        claim_id: claim.id,
-        edited_by: user.id,
-        editor_email: user.email,
-        previous_total: claim.total_amount,
-        new_total: totalBill,
-        changes_summary: diffSummary.join(', ') || 'Minor details updated',
-        previous_data: claim
-      }])
-      if (err2) {
-        console.error('Failed to log edit history:', err2)
-        throw new Error('Edit succeeded, but History failed to save! Make sure you ran the SQL migration.')
-      }
-
+      // Edit history is recorded by the database trigger log_claim_edit.
       onSuccess()
     } catch (e) {
       setError(e.message || 'Failed to update claim.')

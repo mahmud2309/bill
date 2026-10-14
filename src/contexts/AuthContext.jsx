@@ -13,11 +13,12 @@ export function AuthProvider({ children }) {
       setProfile(null)
       return null 
     }
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('profiles')
       .select('*')
       .eq('id', uid)
-      .single()
+      .maybeSingle()
+    if (error) console.error('Failed to load profile:', error.message)
     setProfile(data || null)
     return data
   }
@@ -26,13 +27,15 @@ export function AuthProvider({ children }) {
     supabase.auth.getSession().then(({ data: { session } }) => {
       const u = session?.user ?? null
       setUser(u)
-      fetchProfile(u?.id).finally(() => setLoading(false))
-    })
+      return fetchProfile(u?.id)
+    }).catch((e) => {
+      console.error('Failed to restore session:', e)
+    }).finally(() => setLoading(false))
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       const u = session?.user ?? null
       setUser(u)
-      fetchProfile(u?.id)
+      fetchProfile(u?.id).catch((e) => console.error('Failed to load profile:', e))
     })
 
     return () => subscription.unsubscribe()

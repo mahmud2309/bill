@@ -38,10 +38,13 @@ export default function AdminDashboard() {
   const load = async () => {
     setLoading(true)
     setError('')
-    const [{ data: claimsData }, { data: profilesData }] = await Promise.all([
+    const [{ data: claimsData, error: claimsErr }, { data: profilesData, error: profilesErr }] = await Promise.all([
       supabase.from('claims').select('*').order('created_at', { ascending: false }),
       supabase.from('profiles').select('*'),
     ])
+    if (claimsErr || profilesErr) {
+      setError((claimsErr || profilesErr).message || 'Failed to load data.')
+    }
     if (claimsData) setClaims(claimsData)
     if (profilesData) {
       const map = {}
@@ -91,34 +94,8 @@ export default function AdminDashboard() {
     setError('')
 
     try {
-      // 1. Insert into deleted_claims table
-      const { error: insErr } = await supabase.from('deleted_claims').insert({
-        original_id: c.id,
-        user_id: c.user_id,
-        employee_name: c.employee_name,
-        employee_id: c.employee_id,
-        department: c.department,
-        designation: c.designation,
-        claim_date: c.claim_date,
-        purpose: c.purpose,
-        itinerary: c.itinerary,
-        total_km: c.total_km,
-        rate_per_km: c.rate_per_km,
-        dinner: c.dinner,
-        advance_bill: c.advance_bill,
-        due_amount: c.due_amount,
-        total_amount: c.total_amount,
-        status: c.status,
-        extra_costs: c.extra_costs || [],
-        notes: c.notes,
-        deleted_by: user?.id
-      })
-
-      if (insErr) throw insErr
-
-      // 2. Delete from claims table
-      const { error: delErr } = await supabase.from('claims').delete().eq('id', c.id)
-      if (delErr) throw delErr
+      const { error: rpcErr } = await supabase.rpc('archive_and_delete_claim', { p_claim_id: c.id })
+      if (rpcErr) throw rpcErr
 
       // 3. Reload data
       await load()
