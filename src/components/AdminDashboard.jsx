@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { formatBDT } from '../utils/format'
 import { motion } from 'framer-motion'
 import { NavLink } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -141,7 +142,7 @@ export default function AdminDashboard() {
     { icon: Users,       label: 'Total Claims',   value: totalClaims,             color: '#6366f1', bg: 'rgba(99,102,241,0.1)'  },
     { icon: Clock,       label: 'Pending',         value: pendingCount,             color: '#f59e0b', bg: 'rgba(245,158,11,0.1)'  },
     { icon: CheckCircle, label: 'Approved',         value: approvedCount,            color: '#10b981', bg: 'rgba(16,185,129,0.1)'  },
-    { icon: Banknote,    label: 'Total Paid Out',  value: `Tk ${paidTotal.toFixed(0)}`, color: '#06b6d4', bg: 'rgba(6,182,212,0.1)'   },
+    { icon: Banknote,    label: 'Total Paid Out',  value: formatBDT(paidTotal, 0), color: '#06b6d4', bg: 'rgba(6,182,212,0.1)'   },
   ]
 
   return (
@@ -151,7 +152,7 @@ export default function AdminDashboard() {
         {/* Header */}
         <div className="flex items-center justify-between" style={{ marginBottom: 32 }}>
           <div>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: 800, letterSpacing: '-0.03em' }}>Admin Panel</h1>
+            <h1 style={{ fontSize: '1.75rem', fontWeight: 600, letterSpacing: '-0.03em' }}>Admin Panel</h1>
             <p className="text-muted text-sm" style={{ marginTop: 4 }}>Review, approve, and pay all user claims</p>
           </div>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -183,7 +184,7 @@ export default function AdminDashboard() {
               <div style={{ width: 38, height: 38, borderRadius: 9, background: card.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
                 <card.icon size={18} color={card.color} />
               </div>
-              <div style={{ fontSize: '1.55rem', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1 }}>{card.value}</div>
+              <div style={{ fontSize: '1.55rem', fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1 }}>{card.value}</div>
               <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: 4 }}>{card.label}</div>
             </motion.div>
           ))}
@@ -234,7 +235,6 @@ export default function AdminDashboard() {
                     <thead>
                       <tr>
                         <th>Date</th>
-                        <th>User</th>
                         <th>Employee</th>
                         <th>Purpose</th>
                         <th>Total Bill</th>
@@ -255,21 +255,18 @@ export default function AdminDashboard() {
                             <td style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
                               {c.claim_date ? new Date(c.claim_date + 'T00:00:00').toLocaleDateString('en-GB') : '—'}
                             </td>
-                            <td style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              {userEmail}
-                            </td>
-                            <td style={{ fontWeight: 500 }}>{c.employee_name || '—'}</td>
+                            <td style={{ whiteSpace: 'nowrap' }}><div style={{ fontWeight: 500 }}>{c.employee_name || '—'}</div><div style={{ fontSize: 12, color: 'var(--text-secondary)', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>{userEmail}</div></td>
                             <td style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
                               {c.purpose || '—'}
                             </td>
-                            <td style={{ fontWeight: 600, color: 'var(--accent)', whiteSpace: 'nowrap' }}>
-                              Tk {parseFloat(c.total_amount || 0).toFixed(0)}
+                            <td style={{ fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
+                              {formatBDT(parseFloat(c.total_amount || 0), 0)}
                             </td>
                             <td style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-                              Tk {parseFloat(c.advance_bill || 0).toFixed(0)}
+                              {formatBDT(parseFloat(c.advance_bill || 0), 0)}
                             </td>
                             <td style={{ fontWeight: 700, whiteSpace: 'nowrap', color: parseFloat(c.due_amount || 0) < 0 ? 'var(--danger)' : 'var(--primary)' }}>
-                              Tk {parseFloat(c.due_amount || 0).toFixed(0)}
+                              {formatBDT(parseFloat(c.due_amount || 0), 0)}
                             </td>
                             <td>
                               <span className={`badge ${STATUS[c.status]?.cls || 'badge-default'}`}>
@@ -438,14 +435,14 @@ export default function AdminDashboard() {
                           <td style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
                             {c.purpose || '—'}
                           </td>
-                          <td style={{ fontWeight: 600, color: 'var(--accent)', whiteSpace: 'nowrap' }}>
-                            Tk {parseFloat(c.total_amount || 0).toFixed(0)}
+                          <td style={{ fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
+                            {formatBDT(parseFloat(c.total_amount || 0), 0)}
                           </td>
                           <td style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-                            Tk {parseFloat(c.advance_bill || 0).toFixed(0)}
+                            {formatBDT(parseFloat(c.advance_bill || 0), 0)}
                           </td>
                           <td style={{ fontWeight: 700, whiteSpace: 'nowrap', color: parseFloat(c.due_amount || 0) < 0 ? 'var(--danger)' : 'var(--primary)' }}>
-                            Tk {parseFloat(c.due_amount || 0).toFixed(0)}
+                            {formatBDT(parseFloat(c.due_amount || 0), 0)}
                           </td>
                           <td>
                             <span className={`badge ${STATUS[c.status]?.cls || 'badge-default'}`}>

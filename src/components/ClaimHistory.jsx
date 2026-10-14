@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { formatBDT } from '../utils/format'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { supabase } from '../lib/supabase'
@@ -15,6 +16,7 @@ import HistoryDrawer from './HistoryDrawer'
 const STATUS = {
   pending:  { label: 'Pending',  cls: 'badge-warning' },
   approved: { label: 'Approved', cls: 'badge-success' },
+  paid:     { label: 'Paid',     cls: 'badge-info' },
   rejected: { label: 'Rejected', cls: 'badge-danger' },
 }
 
@@ -100,7 +102,7 @@ export default function ClaimHistory() {
         {/* ── 1. Page Header Bar ── */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
           <div>
-            <h1 style={{ fontSize: '1.65rem', fontWeight: 800, letterSpacing: '-0.03em', margin: 0 }}>
+            <h1 style={{ fontSize: '1.65rem', fontWeight: 600, letterSpacing: '-0.03em', margin: 0 }}>
               Claim History
             </h1>
             <p className="text-muted text-sm" style={{ marginTop: 3 }}>
@@ -135,7 +137,7 @@ export default function ClaimHistory() {
                 <FileText size={14} color="var(--primary)" />
               </div>
             </div>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+            <div style={{ fontSize: '1.45rem', fontWeight: 600, color: 'var(--text-primary)' }}>
               {stats.totalCount}
             </div>
             <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: 2 }}>
@@ -153,11 +155,11 @@ export default function ClaimHistory() {
                 <Clock size={14} color="var(--warning)" />
               </div>
             </div>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--warning)' }}>
+            <div style={{ fontSize: '1.45rem', fontWeight: 600, color: 'var(--warning)' }}>
               {stats.pendingCount}
             </div>
             <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: 2 }}>
-              Tk {stats.pendingDue.toFixed(0)} awaiting processing
+              {formatBDT(stats.pendingDue, 0)} awaiting processing
             </div>
           </div>
 
@@ -171,7 +173,7 @@ export default function ClaimHistory() {
                 <CheckCircle2 size={14} color="var(--success)" />
               </div>
             </div>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--success)' }}>
+            <div style={{ fontSize: '1.45rem', fontWeight: 600, color: 'var(--success)' }}>
               {stats.approvedCount}
             </div>
             <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: 2 }}>
@@ -182,15 +184,15 @@ export default function ClaimHistory() {
           {/* Card 4: Total Reimbursement Claimed */}
           <div className="glass" style={{ padding: '14px 16px', borderRadius: 'var(--radius)', borderLeft: '3px solid var(--accent)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-              <span style={{ fontSize: '0.74rem', color: 'var(--accent)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>
+              <span style={{ fontSize: '0.74rem', color: 'var(--text-primary)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>
                 Total Claimed
               </span>
               <div style={{ width: 28, height: 28, borderRadius: 6, background: 'rgba(6,182,212,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <TrendingUp size={14} color="var(--accent)" />
               </div>
             </div>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--accent)' }}>
-              Tk {stats.totalAmount.toFixed(0)}
+            <div style={{ fontSize: '1.45rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+              {formatBDT(stats.totalAmount, 0)}
             </div>
             <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: 2 }}>
               Cumulative gross expenses recorded
@@ -219,7 +221,7 @@ export default function ClaimHistory() {
                     fontSize: '0.68rem',
                     padding: '1px 5px',
                     borderRadius: 10,
-                    background: tab === t ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.06)',
+                    background: tab === t ? 'rgba(255,255,255,0.22)' : 'var(--border)',
                     fontWeight: 700
                   }}>
                     {count}
@@ -296,7 +298,7 @@ export default function ClaimHistory() {
               <div className="claim-desktop-only" style={{ overflowX: 'auto', width: '100%' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                   <thead>
-                    <tr style={{ background: 'rgba(255,255,255,0.02)', borderBottom: '1px solid var(--border)' }}>
+                    <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)' }}>
                       <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', width: 95 }}>Date</th>
                       <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Employee</th>
                       <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Purpose</th>
@@ -314,8 +316,8 @@ export default function ClaimHistory() {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{ delay: i * 0.02 }}
-                        style={{ borderBottom: '1px solid rgba(255,255,255,0.04)', transition: 'background 0.15s ease' }}
-                        onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.02)'}
+                        style={{ borderBottom: '1px solid var(--bg-subtle)', transition: 'background 0.15s ease' }}
+                        onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-subtle)'}
                         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                       >
                         {/* Date */}
@@ -345,18 +347,18 @@ export default function ClaimHistory() {
                         </td>
 
                         {/* Total Bill */}
-                        <td style={{ padding: '11px 14px', textAlign: 'right', fontWeight: 700, color: 'var(--accent)', fontSize: '0.84rem', whiteSpace: 'nowrap' }}>
-                          Tk {parseFloat(c.total_amount || 0).toFixed(0)}
+                        <td style={{ padding: '11px 14px', textAlign: 'right', fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.84rem', whiteSpace: 'nowrap' }}>
+                          {formatBDT(parseFloat(c.total_amount || 0), 0)}
                         </td>
 
                         {/* Advance */}
                         <td style={{ padding: '11px 14px', textAlign: 'right', color: 'var(--text-secondary)', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
-                          {parseFloat(c.advance_bill || 0) > 0 ? `Tk ${parseFloat(c.advance_bill).toFixed(0)}` : '—'}
+                          {parseFloat(c.advance_bill || 0) > 0 ? formatBDT(parseFloat(c.advance_bill), 0) : '—'}
                         </td>
 
                         {/* Net Due */}
-                        <td style={{ padding: '11px 14px', textAlign: 'right', fontWeight: 800, whiteSpace: 'nowrap', fontSize: '0.86rem', color: parseFloat(c.due_amount || 0) < 0 ? 'var(--danger)' : 'var(--primary)' }}>
-                          Tk {parseFloat(c.due_amount || 0).toFixed(0)}
+                        <td style={{ padding: '11px 14px', textAlign: 'right', fontWeight: 600, whiteSpace: 'nowrap', fontSize: '0.86rem', color: parseFloat(c.due_amount || 0) < 0 ? 'var(--danger)' : 'var(--primary)' }}>
+                          {formatBDT(parseFloat(c.due_amount || 0), 0)}
                         </td>
 
                         {/* Status */}
@@ -449,29 +451,29 @@ export default function ClaimHistory() {
                       display: 'grid',
                       gridTemplateColumns: 'repeat(3, 1fr)',
                       gap: 6,
-                      background: 'rgba(0,0,0,0.2)',
+                      background: 'var(--bg-subtle)',
                       padding: '8px 10px',
                       borderRadius: 'var(--radius-sm)',
                       border: '1px solid var(--border)'
                     }}>
                       <div>
                         <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total</div>
-                        <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--accent)' }}>
-                          Tk {parseFloat(c.total_amount || 0).toFixed(0)}
+                        <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                          {formatBDT(parseFloat(c.total_amount || 0), 0)}
                         </div>
                       </div>
 
                       <div>
                         <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Advance</div>
                         <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--danger)' }}>
-                          Tk {parseFloat(c.advance_bill || 0).toFixed(0)}
+                          {formatBDT(parseFloat(c.advance_bill || 0), 0)}
                         </div>
                       </div>
 
                       <div>
                         <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Due</div>
-                        <div style={{ fontSize: '0.88rem', fontWeight: 800, color: parseFloat(c.due_amount || 0) < 0 ? 'var(--danger)' : 'var(--primary)' }}>
-                          Tk {parseFloat(c.due_amount || 0).toFixed(0)}
+                        <div style={{ fontSize: '0.88rem', fontWeight: 600, color: parseFloat(c.due_amount || 0) < 0 ? 'var(--danger)' : 'var(--primary)' }}>
+                          {formatBDT(parseFloat(c.due_amount || 0), 0)}
                         </div>
                       </div>
                     </div>

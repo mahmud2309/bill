@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, NavLink, useNavigate } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, Navigate, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import AdminRoute from './components/AdminRoute'
@@ -10,70 +10,93 @@ import AdminDashboard from './components/AdminDashboard'
 import Profile from './components/Profile'
 import { LayoutDashboard, PlusCircle, History, LogOut, ShieldCheck, User } from 'lucide-react'
 
-function Navbar() {
-  const { user, isAdmin, signOut } = useAuth()
-  const navigate = useNavigate()
+const TITLES = {
+  '/dashboard': 'Dashboard',
+  '/create': 'New claim',
+  '/history': 'My claims',
+  '/profile': 'Profile',
+  '/admin': 'Admin · Claims & approvals',
+}
 
-  if (!user) return null
+function Sidebar() {
+  const { user, profile, isAdmin, signOut } = useAuth()
+  const navigate = useNavigate()
 
   const handleLogout = async () => {
     await signOut()
     navigate('/login')
   }
 
+  const link = ({ isActive }) => `sb-link${isActive ? ' active' : ''}`
+  const name = profile?.employee_name || user.email.split('@')[0]
+  const initials = name.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'U'
+
   return (
-    <nav className="navbar">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-        <NavLink to={isAdmin ? '/admin' : '/dashboard'} className="nav-brand">
-          <div className="nav-logo">BF</div>
-          <span style={{ fontWeight: 700, fontSize: '1.05rem', letterSpacing: '-0.02em' }}>BillFlow</span>
-        </NavLink>
+    <aside className="sidebar">
+      <NavLink to={isAdmin ? '/admin' : '/dashboard'} className="sb-brand">
+        <div className="nav-logo">B</div>
+        <span className="sb-brand-name">BillFlow</span>
+      </NavLink>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          {isAdmin ? (
-            /* Admin nav */
-            <NavLink to="/admin" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-              <ShieldCheck size={15} />
-              <span className="hide-mobile">Admin Panel</span>
-            </NavLink>
-          ) : (
-            /* User nav */
-            <>
-              <NavLink to="/dashboard" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-                <LayoutDashboard size={15} />
-                <span className="hide-mobile">Dashboard</span>
-              </NavLink>
-              <NavLink to="/create" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-                <PlusCircle size={15} />
-                <span className="hide-mobile">New Claim</span>
-              </NavLink>
-              <NavLink to="/history" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-                <History size={15} />
-                <span className="hide-mobile">History</span>
-              </NavLink>
-              <NavLink to="/profile" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-                <User size={15} />
-                <span className="hide-mobile">Profile</span>
-              </NavLink>
-            </>
-          )}
+      <nav className="sb-nav">
+        {isAdmin ? (
+          <>
+            <NavLink to="/admin" className={link}><ShieldCheck size={16} /><span>Claims &amp; approvals</span></NavLink>
+          </>
+        ) : (
+          <>
+            <NavLink to="/dashboard" className={link}><LayoutDashboard size={16} /><span>Dashboard</span></NavLink>
+            <NavLink to="/create" className={link}><PlusCircle size={16} /><span>New claim</span></NavLink>
+            <NavLink to="/history" className={link}><History size={16} /><span>My claims</span></NavLink>
+          </>
+        )}
+        <div className="sb-section">Account</div>
+        <NavLink to="/profile" className={link}><User size={16} /><span>Profile</span></NavLink>
+      </nav>
 
-          <div style={{ width: 1, height: 20, background: 'var(--border)', margin: '0 6px' }} />
-
-          {isAdmin && (
-            <span className="badge badge-default hide-mobile" style={{ marginRight: 4 }}>Admin</span>
-          )}
-
-          <span className="hide-mobile" style={{ fontSize: '0.8rem', color: 'var(--text-muted)', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {user.email}
-          </span>
-
-          <button onClick={handleLogout} className="nav-link" title="Sign out">
-            <LogOut size={15} />
-          </button>
+      <div className="sb-user">
+        <div className="avatar">{initials}</div>
+        <div className="sb-user-meta">
+          <div className="sb-user-name">{name}</div>
+          <div className="sb-user-sub">{isAdmin ? 'Admin' : (profile?.designation || user.email)}</div>
         </div>
+        <button onClick={handleLogout} className="btn btn-ghost btn-sm" title="Sign out" aria-label="Sign out">
+          <LogOut size={15} />
+        </button>
       </div>
-    </nav>
+    </aside>
+  )
+}
+
+function AppLayout() {
+  const { user } = useAuth()
+  const { pathname } = useLocation()
+  const routes = (
+    <Routes>
+      <Route path="/login"     element={<Login />} />
+      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+      <Route path="/create"    element={<ProtectedRoute><CreateClaim /></ProtectedRoute>} />
+      <Route path="/history"   element={<ProtectedRoute><ClaimHistory /></ProtectedRoute>} />
+      <Route path="/profile"   element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+      <Route path="/admin"     element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+      <Route path="/"          element={<Navigate to="/dashboard" replace />} />
+    </Routes>
+  )
+
+  if (!user || pathname === '/login') return routes
+
+  return (
+    <div className="app-shell">
+      <Sidebar />
+      <main className="app-main">
+        <header className="topbar">
+          <span className="topbar-crumb">BillFlow</span>
+          <span style={{ color: 'var(--border-strong)' }}>/</span>
+          <span className="topbar-title">{TITLES[pathname] || ''}</span>
+        </header>
+        {routes}
+      </main>
+    </div>
   )
 }
 
@@ -81,16 +104,7 @@ export default function App() {
   return (
     <AuthProvider>
       <Router>
-        <Navbar />
-        <Routes>
-          <Route path="/login"     element={<Login />} />
-          <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-          <Route path="/create"    element={<ProtectedRoute><CreateClaim /></ProtectedRoute>} />
-          <Route path="/history"   element={<ProtectedRoute><ClaimHistory /></ProtectedRoute>} />
-          <Route path="/profile"   element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-          <Route path="/admin"     element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-          <Route path="/"          element={<Navigate to="/dashboard" replace />} />
-        </Routes>
+        <AppLayout />
       </Router>
     </AuthProvider>
   )

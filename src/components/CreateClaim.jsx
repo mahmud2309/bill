@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { formatBDT } from '../utils/format'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../lib/supabase'
@@ -322,7 +323,7 @@ export default function CreateClaim() {
             alignItems: 'center',
             justifyContent: 'center',
             color: '#fff',
-            fontWeight: 800,
+            fontWeight: 600,
             fontSize: '0.75rem',
             flexShrink: 0
           }}>
@@ -330,7 +331,7 @@ export default function CreateClaim() {
           </div>
           <div style={{ minWidth: 0, overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <h1 style={{ fontSize: '0.92rem', fontWeight: 800, letterSpacing: '-0.02em', margin: 0, whiteSpace: 'nowrap' }}>
+              <h1 style={{ fontSize: '0.92rem', fontWeight: 600, letterSpacing: '-0.02em', margin: 0, whiteSpace: 'nowrap' }}>
                 {step === 1 ? 'New Claim' : 'Review Claim'}
               </h1>
               <span className="badge badge-default hide-mobile" style={{ fontSize: '0.68rem', padding: '1px 6px' }}>
@@ -366,7 +367,7 @@ export default function CreateClaim() {
                   width: 16,
                   height: 16,
                   borderRadius: '50%',
-                  background: step === s.n ? 'var(--primary)' : step > s.n ? 'var(--success)' : 'rgba(255,255,255,0.08)',
+                  background: step === s.n ? 'var(--primary)' : step > s.n ? 'var(--success)' : 'var(--border)',
                   color: '#fff',
                   display: 'flex',
                   alignItems: 'center',
@@ -397,8 +398,8 @@ export default function CreateClaim() {
           <span style={{ fontSize: '0.65rem', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
             Due:
           </span>
-          <span style={{ fontSize: '0.85rem', fontWeight: 800, color: due < 0 ? 'var(--danger)' : 'var(--accent)' }}>
-            Tk {due.toFixed(2)}
+          <span style={{ fontSize: '0.85rem', fontWeight: 600, color: due < 0 ? 'var(--danger)' : 'var(--accent)' }}>
+            {formatBDT(due, 2)}
           </span>
         </div>
       </div>
@@ -468,7 +469,7 @@ export default function CreateClaim() {
                         height: 30,
                         gap: 5,
                         padding: '0 10px',
-                        background: showAiBox ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.04)',
+                        background: showAiBox ? 'rgba(99,102,241,0.2)' : 'var(--bg-subtle)',
                         borderColor: showAiBox ? 'var(--primary)' : 'var(--border)',
                         color: showAiBox ? '#fff' : 'var(--text-secondary)',
                       }}
@@ -497,7 +498,7 @@ export default function CreateClaim() {
                     <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                       <input
                         className="form-input-compact"
-                        style={{ flex: 1, height: 30, fontSize: '0.78rem', background: 'rgba(0,0,0,0.25)' }}
+                        style={{ flex: 1, height: 30, fontSize: '0.78rem', background: 'var(--bg-subtle)' }}
                         placeholder="e.g. From Mohakhali to Gulshan by Rickshaw 60 Tk, then to Banani by CNG 150 Tk..."
                         value={aiInput}
                         onChange={e => setAiInput(e.target.value)}
@@ -545,7 +546,7 @@ export default function CreateClaim() {
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                        Subtotal: <strong style={{ color: 'var(--accent)' }}>Tk {tripTotal.toFixed(2)}</strong>
+                        Subtotal: <strong style={{ color: 'var(--text-primary)' }}>{formatBDT(tripTotal, 2)}</strong>
                       </span>
                       <button
                         type="button"
@@ -559,7 +560,7 @@ export default function CreateClaim() {
                   </div>
 
                   {/* Table Viewport */}
-                  <div className="table-compact-scroll" style={{ border: '1px solid var(--border)', background: 'rgba(0,0,0,0.2)' }}>
+                  <div className="table-compact-scroll" style={{ border: '1px solid var(--border)', background: 'var(--bg-subtle)' }}>
                     <table>
                       <thead>
                         <tr>
@@ -664,7 +665,7 @@ export default function CreateClaim() {
 
                         {/* Inline Add Trip Leg row right below the last row */}
                         <tr>
-                          <td colSpan={9} style={{ padding: '6px 8px', textAlign: 'center', background: 'rgba(255,255,255,0.01)' }}>
+                          <td colSpan={9} style={{ padding: '6px 8px', textAlign: 'center', background: 'var(--bg-subtle)' }}>
                             <button
                               type="button"
                               className="btn btn-ghost btn-sm"
@@ -672,7 +673,7 @@ export default function CreateClaim() {
                               style={{
                                 width: '100%',
                                 height: 28,
-                                border: '1px dashed rgba(255,255,255,0.14)',
+                                border: '1px dashed var(--border)',
                                 borderRadius: 'var(--radius-sm)',
                                 color: 'var(--primary)',
                                 fontSize: '0.74rem',
@@ -693,7 +694,7 @@ export default function CreateClaim() {
                       Total {rows.length} {rows.length === 1 ? 'trip leg' : 'trip legs'} recorded
                     </span>
                     <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                      Trip Subtotal: <strong style={{ color: 'var(--accent)' }}>Tk {tripTotal.toFixed(2)}</strong>
+                      Trip Subtotal: <strong style={{ color: 'var(--text-primary)' }}>{formatBDT(tripTotal, 2)}</strong>
                     </span>
                   </div>
                 </div>
@@ -715,7 +716,7 @@ export default function CreateClaim() {
                   justifyContent: 'space-between',
                   padding: '5px 8px',
                   borderRadius: 'var(--radius-sm)',
-                  background: 'rgba(255,255,255,0.02)',
+                  background: 'var(--bg-subtle)',
                   border: '1px solid var(--border)',
                   marginBottom: 8,
                   flexShrink: 0
@@ -743,7 +744,7 @@ export default function CreateClaim() {
                       <span style={{ fontSize: '0.74rem', fontWeight: 700 }}>Daily Meals</span>
                     </div>
                     <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--warning)' }}>
-                      Tk {mealTotal.toFixed(2)}
+                      {formatBDT(mealTotal, 2)}
                     </span>
                   </div>
 
@@ -763,7 +764,7 @@ export default function CreateClaim() {
                             padding: '4px 2px',
                             borderRadius: 'var(--radius-sm)',
                             border: `1px solid ${isSel ? 'var(--warning)' : 'var(--border)'}`,
-                            background: isSel ? 'rgba(245,158,11,0.15)' : 'rgba(255,255,255,0.02)',
+                            background: isSel ? 'rgba(245,158,11,0.15)' : 'var(--bg-subtle)',
                             color: isSel ? '#fff' : 'var(--text-secondary)',
                             fontSize: '0.7rem',
                             fontWeight: isSel ? 700 : 500,
@@ -832,7 +833,7 @@ export default function CreateClaim() {
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--primary)' }}>
-                        Tk {extraTotal.toFixed(2)}
+                        {formatBDT(extraTotal, 2)}
                       </span>
                       <button
                         type="button"
@@ -852,7 +853,7 @@ export default function CreateClaim() {
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 140, overflowY: 'auto' }}>
                       {extraCosts.map((c) => (
-                        <div key={c.id} style={{ display: 'flex', flexDirection: 'column', gap: 3, padding: 5, borderRadius: 'var(--radius-sm)', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)' }}>
+                        <div key={c.id} style={{ display: 'flex', flexDirection: 'column', gap: 3, padding: 5, borderRadius: 'var(--radius-sm)', background: 'var(--bg-subtle)', border: '1px solid var(--border)' }}>
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 80px 20px', gap: 4, alignItems: 'center' }}>
                             <input
                               type="text"
@@ -901,7 +902,7 @@ export default function CreateClaim() {
                 <div style={{
                   padding: '8px 10px',
                   borderRadius: 'var(--radius-sm)',
-                  background: 'rgba(255,255,255,0.02)',
+                  background: 'var(--bg-subtle)',
                   border: '1px solid var(--border)',
                   marginBottom: 10,
                   flexShrink: 0
@@ -934,18 +935,18 @@ export default function CreateClaim() {
                   {/* Calculations */}
                   <div style={{ fontSize: '0.72rem', display: 'flex', flexDirection: 'column', gap: 3, paddingTop: 4, borderTop: '1px dashed var(--border)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
-                      <span>Trip: Tk {tripTotal.toFixed(0)} | Meals: Tk {mealTotal.toFixed(0)}{extraTotal > 0 ? ` | Extra: Tk ${extraTotal.toFixed(0)}` : ''}</span>
+                      <span>Trip: {formatBDT(tripTotal, 0)} | Meals: {formatBDT(mealTotal, 0)}{extraTotal > 0 ? ` | Extra: ${formatBDT(extraTotal, 0)}` : ''}</span>
                     </div>
                     {advanceAmt > 0 && (
                       <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--danger)' }}>
                         <span>Advance:</span>
-                        <span>- Tk {advanceAmt.toFixed(2)}</span>
+                        <span>- {formatBDT(advanceAmt, 2)}</span>
                       </div>
                     )}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 3, borderTop: '1px solid var(--border)' }}>
                       <span style={{ fontWeight: 700 }}>Net Due:</span>
-                      <span style={{ fontSize: '0.95rem', fontWeight: 800, color: due < 0 ? 'var(--danger)' : 'var(--accent)' }}>
-                        Tk {due.toFixed(2)}
+                      <span style={{ fontSize: '0.95rem', fontWeight: 600, color: due < 0 ? 'var(--danger)' : 'var(--accent)' }}>
+                        {formatBDT(due, 2)}
                       </span>
                     </div>
                   </div>
@@ -968,8 +969,8 @@ export default function CreateClaim() {
                 <div style={{
                   padding: '7px 9px',
                   borderRadius: 'var(--radius-sm)',
-                  background: 'rgba(255,255,255,0.015)',
-                  border: '1px solid rgba(255,255,255,0.05)',
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border)',
                   fontSize: '0.67rem',
                   color: 'var(--text-muted)',
                   lineHeight: 1.45,
@@ -1053,7 +1054,7 @@ export default function CreateClaim() {
                             alignSelf: 'flex-end',
                             gap: 4,
                             padding: '0 10px',
-                            background: showAiBox ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.04)',
+                            background: showAiBox ? 'rgba(99,102,241,0.2)' : 'var(--bg-subtle)',
                             borderColor: showAiBox ? 'var(--primary)' : 'var(--border)',
                           }}
                         >
@@ -1104,8 +1105,8 @@ export default function CreateClaim() {
                       <span style={{ fontSize: '0.75rem', fontWeight: 700 }}>
                         Trip Legs ({rows.length})
                       </span>
-                      <span style={{ fontSize: '0.74rem', color: 'var(--accent)', fontWeight: 700 }}>
-                        Subtotal: Tk {tripTotal.toFixed(2)}
+                      <span style={{ fontSize: '0.74rem', color: 'var(--text-primary)', fontWeight: 700 }}>
+                        Subtotal: {formatBDT(tripTotal, 2)}
                       </span>
                     </div>
 
@@ -1192,7 +1193,7 @@ export default function CreateClaim() {
                             <input
                               type="number"
                               className="form-input-compact"
-                              style={{ height: 28, paddingLeft: 24, fontSize: '0.82rem', fontWeight: 700, color: 'var(--accent)' }}
+                              style={{ height: 28, paddingLeft: 24, fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)' }}
                               min="0"
                               step="1"
                               value={r.amount}
@@ -1234,7 +1235,7 @@ export default function CreateClaim() {
                           <span style={{ fontSize: '0.78rem', fontWeight: 700 }}>Daily Meals Allowance</span>
                         </div>
                         <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--warning)' }}>
-                          Tk {mealTotal.toFixed(2)}
+                          {formatBDT(mealTotal, 2)}
                         </span>
                       </div>
 
@@ -1254,7 +1255,7 @@ export default function CreateClaim() {
                                 padding: '6px 4px',
                                 borderRadius: 'var(--radius-sm)',
                                 border: `1px solid ${isSel ? 'var(--warning)' : 'var(--border)'}`,
-                                background: isSel ? 'rgba(245,158,11,0.15)' : 'rgba(255,255,255,0.02)',
+                                background: isSel ? 'rgba(245,158,11,0.15)' : 'var(--bg-subtle)',
                                 color: isSel ? '#fff' : 'var(--text-secondary)',
                                 fontSize: '0.74rem',
                                 fontWeight: isSel ? 700 : 500,
@@ -1311,7 +1312,7 @@ export default function CreateClaim() {
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                           <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--primary)' }}>
-                            Tk {extraTotal.toFixed(2)}
+                            {formatBDT(extraTotal, 2)}
                           </span>
                           <button
                             type="button"
@@ -1331,7 +1332,7 @@ export default function CreateClaim() {
                       ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                           {extraCosts.map((c) => (
-                            <div key={c.id} style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: 6, borderRadius: 'var(--radius-sm)', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)' }}>
+                            <div key={c.id} style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: 6, borderRadius: 'var(--radius-sm)', background: 'var(--bg-subtle)', border: '1px solid var(--border)' }}>
                               <div style={{ display: 'grid', gridTemplateColumns: '1fr 85px 22px', gap: 6, alignItems: 'center' }}>
                                 <input
                                   type="text"
@@ -1410,32 +1411,32 @@ export default function CreateClaim() {
                     <div style={{ fontSize: '0.76rem', display: 'flex', flexDirection: 'column', gap: 5, paddingTop: 8, borderTop: '1px dashed var(--border)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
                         <span>Trip Total:</span>
-                        <span>Tk {tripTotal.toFixed(2)}</span>
+                        <span>{formatBDT(tripTotal, 2)}</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
                         <span>Meals Total:</span>
-                        <span>Tk {mealTotal.toFixed(2)}</span>
+                        <span>{formatBDT(mealTotal, 2)}</span>
                       </div>
                       {extraTotal > 0 && (
                         <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
                           <span>Extra Costs:</span>
-                          <span>Tk {extraTotal.toFixed(2)}</span>
+                          <span>{formatBDT(extraTotal, 2)}</span>
                         </div>
                       )}
                       <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
                         <span>Total Claim:</span>
-                        <span style={{ fontWeight: 700 }}>Tk {totalBill.toFixed(2)}</span>
+                        <span style={{ fontWeight: 700 }}>{formatBDT(totalBill, 2)}</span>
                       </div>
                       {advanceAmt > 0 && (
                         <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--danger)' }}>
                           <span>Advance Deducted:</span>
-                          <span>- Tk {advanceAmt.toFixed(2)}</span>
+                          <span>- {formatBDT(advanceAmt, 2)}</span>
                         </div>
                       )}
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6, borderTop: '1px solid var(--border)' }}>
-                        <span style={{ fontWeight: 800, fontSize: '0.85rem' }}>Net Payable Due:</span>
-                        <span style={{ fontSize: '1.15rem', fontWeight: 800, color: due < 0 ? 'var(--danger)' : 'var(--accent)' }}>
-                          Tk {due.toFixed(2)}
+                        <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>Net Payable Due:</span>
+                        <span style={{ fontSize: '1.15rem', fontWeight: 600, color: due < 0 ? 'var(--danger)' : 'var(--accent)' }}>
+                          {formatBDT(due, 2)}
                         </span>
                       </div>
                       <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', fontStyle: 'italic', textAlign: 'right' }}>
@@ -1453,8 +1454,8 @@ export default function CreateClaim() {
                   <span style={{ fontSize: '0.6rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     Net Due
                   </span>
-                  <span style={{ fontSize: '0.92rem', fontWeight: 800, color: due < 0 ? 'var(--danger)' : 'var(--accent)' }}>
-                    Tk {due.toFixed(2)}
+                  <span style={{ fontSize: '0.92rem', fontWeight: 600, color: due < 0 ? 'var(--danger)' : 'var(--accent)' }}>
+                    {formatBDT(due, 2)}
                   </span>
                 </div>
 
@@ -1543,7 +1544,7 @@ export default function CreateClaim() {
                 <div className="claim-review-info-strip" style={{
                   padding: '8px 12px',
                   borderRadius: 'var(--radius-md)',
-                  background: 'rgba(255,255,255,0.02)',
+                  background: 'var(--bg-subtle)',
                   border: '1px solid var(--border)',
                   marginBottom: 8
                 }}>
@@ -1572,13 +1573,13 @@ export default function CreateClaim() {
                   <span style={{ fontSize: '0.78rem', fontWeight: 700 }}>
                     Itinerary Breakdown ({rows.length} {rows.length === 1 ? 'trip' : 'trips'})
                   </span>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 600 }}>
-                    Trip Subtotal: Tk {tripTotal.toFixed(2)}
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-primary)', fontWeight: 600 }}>
+                    Trip Subtotal: {formatBDT(tripTotal, 2)}
                   </span>
                 </div>
 
                 {/* Table Scroll */}
-                <div className="table-compact-scroll" style={{ border: '1px solid var(--border)', background: 'rgba(0,0,0,0.2)' }}>
+                <div className="table-compact-scroll" style={{ border: '1px solid var(--border)', background: 'var(--bg-subtle)' }}>
                   <table>
                     <thead>
                       <tr>
@@ -1602,7 +1603,7 @@ export default function CreateClaim() {
                           </td>
                           <td style={{ fontSize: '0.76rem' }}>{r.transport || '—'}</td>
                           <td style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.8rem' }}>
-                            Tk {parseFloat(r.amount || 0).toFixed(2)}
+                            {formatBDT(parseFloat(r.amount || 0), 2)}
                           </td>
                           <td style={{ color: 'var(--text-secondary)', fontSize: '0.75rem' }}>{r.remark || '—'}</td>
                         </tr>
@@ -1619,13 +1620,13 @@ export default function CreateClaim() {
                         <Utensils size={11} /> Meals Allowance
                       </span>
                       <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--warning)' }}>
-                        Tk {mealTotal.toFixed(2)}
+                        {formatBDT(mealTotal, 2)}
                       </span>
                     </div>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       {['Breakfast', 'Lunch', 'Dinner'].map(m => form.meals[m]?.selected && (
-                        <div key={m} style={{ padding: '2px 8px', borderRadius: 4, background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border)', fontSize: '0.72rem' }}>
-                          <strong>{m}:</strong> Tk {parseFloat(form.meals[m].amount || 0).toFixed(2)}
+                        <div key={m} style={{ padding: '2px 8px', borderRadius: 4, background: 'var(--bg-subtle)', border: '1px solid var(--border)', fontSize: '0.72rem' }}>
+                          <strong>{m}:</strong> {formatBDT(parseFloat(form.meals[m].amount || 0), 2)}
                           {form.meals[m].remark && <span style={{ color: 'var(--text-secondary)', marginLeft: 3 }}>({form.meals[m].remark})</span>}
                         </div>
                       ))}
@@ -1641,13 +1642,13 @@ export default function CreateClaim() {
                         <Receipt size={11} /> Extra Costs
                       </span>
                       <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--primary)' }}>
-                        Tk {extraTotal.toFixed(2)}
+                        {formatBDT(extraTotal, 2)}
                       </span>
                     </div>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       {extraCosts.filter(c => parseFloat(c.amount) > 0 || (c.name && c.name.trim())).map(c => (
-                        <div key={c.id} style={{ padding: '2px 8px', borderRadius: 4, background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border)', fontSize: '0.72rem' }}>
-                          <strong>{c.name || 'Extra Cost'}:</strong> Tk {parseFloat(c.amount || 0).toFixed(2)}
+                        <div key={c.id} style={{ padding: '2px 8px', borderRadius: 4, background: 'var(--bg-subtle)', border: '1px solid var(--border)', fontSize: '0.72rem' }}>
+                          <strong>{c.name || 'Extra Cost'}:</strong> {formatBDT(parseFloat(c.amount || 0), 2)}
                           {c.remarks && <span style={{ color: 'var(--text-secondary)', marginLeft: 3 }}>({c.remarks})</span>}
                         </div>
                       ))}
@@ -1679,18 +1680,18 @@ export default function CreateClaim() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>
                     <div style={{ padding: '8px 10px', background: 'rgba(6,182,212,0.08)', border: '1px solid rgba(6,182,212,0.25)', borderRadius: 'var(--radius-sm)' }}>
                       <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total Claim Bill</div>
-                      <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--accent)' }}>Tk {totalBill.toFixed(2)}</div>
+                      <div style={{ fontSize: '1.15rem', fontWeight: 600, color: 'var(--text-primary)' }}>{formatBDT(totalBill, 2)}</div>
                     </div>
 
                     <div style={{ padding: '8px 10px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 'var(--radius-sm)' }}>
                       <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Advance Received</div>
-                      <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--danger)' }}>Tk {advanceAmt.toFixed(2)}</div>
+                      <div style={{ fontSize: '1.15rem', fontWeight: 600, color: 'var(--danger)' }}>{formatBDT(advanceAmt, 2)}</div>
                     </div>
 
                     <div style={{ padding: '10px 10px', background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.3)', borderRadius: 'var(--radius-sm)' }}>
                       <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Net Payable Due</div>
-                      <div style={{ fontSize: '1.25rem', fontWeight: 800, color: due < 0 ? 'var(--danger)' : 'var(--primary)' }}>
-                        Tk {due.toFixed(2)}
+                      <div style={{ fontSize: '1.25rem', fontWeight: 600, color: due < 0 ? 'var(--danger)' : 'var(--primary)' }}>
+                        {formatBDT(due, 2)}
                       </div>
                       <div style={{ fontSize: '0.65rem', color: 'var(--text-secondary)', fontStyle: 'italic', marginTop: 2 }}>
                         {toWords(Math.abs(due))} {due < 0 ? '(Excess)' : 'Taka Only'}
@@ -1757,16 +1758,16 @@ export default function CreateClaim() {
                     <span style={{ fontSize: '0.76rem', fontWeight: 700 }}>
                       Itinerary Breakdown ({rows.length})
                     </span>
-                    <span style={{ fontSize: '0.74rem', color: 'var(--accent)', fontWeight: 700 }}>
-                      Tk {tripTotal.toFixed(2)}
+                    <span style={{ fontSize: '0.74rem', color: 'var(--text-primary)', fontWeight: 700 }}>
+                      {formatBDT(tripTotal, 2)}
                     </span>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {rows.map((r, i) => (
-                      <div key={r.id} style={{ padding: '6px 8px', borderRadius: 'var(--radius-sm)', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)', fontSize: '0.74rem' }}>
+                      <div key={r.id} style={{ padding: '6px 8px', borderRadius: 'var(--radius-sm)', background: 'var(--bg-subtle)', border: '1px solid var(--border)', fontSize: '0.74rem' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600, marginBottom: 2 }}>
                           <span>{r.from || 'Start'} → {r.to || 'End'}</span>
-                          <span style={{ color: 'var(--accent)' }}>Tk {parseFloat(r.amount || 0).toFixed(2)}</span>
+                          <span style={{ color: 'var(--text-primary)' }}>{formatBDT(parseFloat(r.amount || 0), 2)}</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: '0.68rem' }}>
                           <span>{r.date} • {r.transport || 'Transport'}</span>
@@ -1784,12 +1785,12 @@ export default function CreateClaim() {
                       <div style={{ marginBottom: extrasCount > 0 ? 8 : 0 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', fontWeight: 700, color: 'var(--warning)', marginBottom: 4 }}>
                           <span>Meals Allowance</span>
-                          <span>Tk {mealTotal.toFixed(2)}</span>
+                          <span>{formatBDT(mealTotal, 2)}</span>
                         </div>
                         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                           {['Breakfast', 'Lunch', 'Dinner'].map(m => form.meals[m]?.selected && (
-                            <span key={m} style={{ padding: '2px 6px', borderRadius: 4, background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border)', fontSize: '0.7rem' }}>
-                              {m}: Tk {parseFloat(form.meals[m].amount || 0).toFixed(0)}
+                            <span key={m} style={{ padding: '2px 6px', borderRadius: 4, background: 'var(--bg-subtle)', border: '1px solid var(--border)', fontSize: '0.7rem' }}>
+                              {m}: {formatBDT(parseFloat(form.meals[m].amount || 0), 0)}
                             </span>
                           ))}
                         </div>
@@ -1800,12 +1801,12 @@ export default function CreateClaim() {
                       <div style={{ borderTop: activeMealsCount > 0 ? '1px dashed var(--border)' : 'none', paddingTop: activeMealsCount > 0 ? 6 : 0 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', fontWeight: 700, color: 'var(--primary)', marginBottom: 4 }}>
                           <span>Extra Costs</span>
-                          <span>Tk {extraTotal.toFixed(2)}</span>
+                          <span>{formatBDT(extraTotal, 2)}</span>
                         </div>
                         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                           {extraCosts.filter(c => parseFloat(c.amount) > 0 || (c.name && c.name.trim())).map(c => (
-                            <span key={c.id} style={{ padding: '2px 6px', borderRadius: 4, background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border)', fontSize: '0.7rem' }}>
-                              {c.name || 'Extra'}: Tk {parseFloat(c.amount || 0).toFixed(0)}
+                            <span key={c.id} style={{ padding: '2px 6px', borderRadius: 4, background: 'var(--bg-subtle)', border: '1px solid var(--border)', fontSize: '0.7rem' }}>
+                              {c.name || 'Extra'}: {formatBDT(parseFloat(c.amount || 0), 0)}
                             </span>
                           ))}
                         </div>
@@ -1818,18 +1819,18 @@ export default function CreateClaim() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <div style={{ padding: '8px 10px', background: 'rgba(6,182,212,0.08)', border: '1px solid rgba(6,182,212,0.25)', borderRadius: 'var(--radius-sm)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total Claim:</span>
-                    <span style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--accent)' }}>Tk {totalBill.toFixed(2)}</span>
+                    <span style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}>{formatBDT(totalBill, 2)}</span>
                   </div>
 
                   <div style={{ padding: '8px 10px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 'var(--radius-sm)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Advance:</span>
-                    <span style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--danger)' }}>Tk {advanceAmt.toFixed(2)}</span>
+                    <span style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--danger)' }}>{formatBDT(advanceAmt, 2)}</span>
                   </div>
 
                   <div style={{ padding: '10px 10px', background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.3)', borderRadius: 'var(--radius-sm)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Net Payable Due:</span>
-                      <span style={{ fontSize: '1.2rem', fontWeight: 800, color: due < 0 ? 'var(--danger)' : 'var(--primary)' }}>Tk {due.toFixed(2)}</span>
+                      <span style={{ fontSize: '1.2rem', fontWeight: 600, color: due < 0 ? 'var(--danger)' : 'var(--primary)' }}>{formatBDT(due, 2)}</span>
                     </div>
                     <div style={{ fontSize: '0.65rem', color: 'var(--text-secondary)', fontStyle: 'italic', marginTop: 2, textAlign: 'right' }}>
                       {toWords(Math.abs(due))} {due < 0 ? '(Excess)' : 'Taka Only'}

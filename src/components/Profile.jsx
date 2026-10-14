@@ -158,7 +158,7 @@ export default function Profile() {
       <div className="container" style={{ maxWidth: 640 }}>
         
         <div style={{ marginBottom: 32 }}>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 800, letterSpacing: '-0.03em' }}>My Profile</h1>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 600, letterSpacing: '-0.03em' }}>My Profile</h1>
           <p className="text-muted text-sm" style={{ marginTop: 4 }}>Manage your employee details for claims</p>
         </div>
 

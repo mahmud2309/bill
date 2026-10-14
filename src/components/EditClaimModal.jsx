@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { formatBDT } from '../utils/format'
 import { motion } from 'framer-motion'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
@@ -84,7 +85,7 @@ export default function EditClaimModal({ claim, onClose, onSuccess }) {
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-        style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}
+        style={{ position: 'absolute', inset: 0, background: 'rgba(15,23,42,0.45)', backdropFilter: 'blur(4px)' }}
         onClick={onClose}
       />
       <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -156,7 +157,7 @@ export default function EditClaimModal({ claim, onClose, onSuccess }) {
 
         {/* Meals & Advance */}
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 20, marginBottom: 24 }}>
-          <div className="form-group" style={{ padding: '16px 20px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)' }}>
+          <div className="form-group" style={{ padding: '16px 20px', background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <label className="form-label" style={{ marginBottom: 0 }}>Meals & Allowances</label>
               <div style={{ display: 'flex', gap: 12 }}>
@@ -196,7 +197,7 @@ export default function EditClaimModal({ claim, onClose, onSuccess }) {
             )}
           </div>
           
-          <div className="form-group" style={{ padding: '16px 20px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column' }}>
+          <div className="form-group" style={{ padding: '16px 20px', background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column' }}>
             <label className="form-label" style={{ marginBottom: 16 }}>Advance Bill</label>
             <div style={{ position: 'relative', marginTop: 'auto' }}>
               <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', fontSize: '0.85rem' }}>Tk</span>
@@ -210,14 +211,14 @@ export default function EditClaimModal({ claim, onClose, onSuccess }) {
         </div>
 
         {/* Extra Costs */}
-        <div className="form-group" style={{ padding: '16px 20px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', marginBottom: 24 }}>
+        <div className="form-group" style={{ padding: '16px 20px', background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', marginBottom: 24 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <Receipt size={16} color="var(--primary)" />
               <label className="form-label" style={{ marginBottom: 0 }}>Extra Costs / Other Expenses</label>
               {extraCosts.length > 0 && (
                 <span style={{ fontSize: '0.75rem', padding: '1px 8px', borderRadius: 10, background: 'rgba(99,102,241,0.15)', color: 'var(--primary)', fontWeight: 600 }}>
-                  Tk {extraTotal.toFixed(2)}
+                  {formatBDT(extraTotal, 2)}
                 </span>
               )}
             </div>
@@ -282,14 +283,14 @@ export default function EditClaimModal({ claim, onClose, onSuccess }) {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 24 }}>
           <div style={{ padding: '14px 18px', background: 'rgba(6,182,212,0.08)', border: '1px solid rgba(6,182,212,0.2)', borderRadius: 10 }}>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 4 }}>New Total Bill</div>
-            <div style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--accent)' }}>Tk {totalBill.toFixed(2)}</div>
+            <div style={{ fontSize: '1.4rem', fontWeight: 600, color: 'var(--text-primary)' }}>{formatBDT(totalBill, 2)}</div>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 2 }}>
-              Trip Tk {tripTotal} + Meals Tk {mealTotal}{extraTotal > 0 ? ` + Extra Tk ${extraTotal}` : ''}
+              Trip {formatBDT(tripTotal)} + Meals {formatBDT(mealTotal)}{extraTotal > 0 ? ` + Extra ${formatBDT(extraTotal)}` : ''}
             </div>
           </div>
           <div style={{ padding: '14px 18px', background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.2)', borderRadius: 10 }}>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 4 }}>Due Amount</div>
-            <div style={{ fontSize: '1.4rem', fontWeight: 800, color: due < 0 ? 'var(--danger)' : 'var(--primary)' }}>Tk {due.toFixed(2)}</div>
+            <div style={{ fontSize: '1.4rem', fontWeight: 600, color: due < 0 ? 'var(--danger)' : 'var(--primary)' }}>{formatBDT(due, 2)}</div>
           </div>
         </div>
 

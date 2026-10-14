@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { formatBDT } from '../utils/format'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../lib/supabase'
 import { X, Clock, FileText } from 'lucide-react'
@@ -24,7 +25,7 @@ export default function HistoryDrawer({ claim, onClose }) {
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', justifyContent: 'flex-end' }}>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-        style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(3px)' }}
+        style={{ position: 'absolute', inset: 0, background: 'rgba(15,23,42,0.4)', backdropFilter: 'blur(3px)' }}
         onClick={onClose}
       />
       <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', damping: 25, stiffness: 200 }}
@@ -60,7 +61,7 @@ export default function HistoryDrawer({ claim, onClose }) {
                   )}
                   <div style={{ position: 'absolute', left: 0, top: 2, width: 10, height: 10, borderRadius: '50%', background: 'var(--primary)', border: '2px solid var(--surface)' }} />
                   
-                  <div style={{ background: 'rgba(255,255,255,0.02)', padding: 14, borderRadius: 8, border: '1px solid var(--border)' }}>
+                  <div style={{ background: 'var(--bg-subtle)', padding: 14, borderRadius: 8, border: '1px solid var(--border)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
                       <div style={{ fontSize: '0.8rem', fontWeight: 600 }}>{edit.editor_email}</div>
                       <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
@@ -72,10 +73,10 @@ export default function HistoryDrawer({ claim, onClose }) {
                     </div>
                     <div style={{ display: 'flex', gap: 12, marginTop: 10, fontSize: '0.8rem' }}>
                       <div style={{ background: 'rgba(244,63,94,0.1)', color: '#f43f5e', padding: '4px 8px', borderRadius: 4 }}>
-                        Was Tk {edit.previous_total}
+                        Was {formatBDT(edit.previous_total)}
                       </div>
                       <div style={{ background: 'rgba(16,185,129,0.1)', color: '#10b981', padding: '4px 8px', borderRadius: 4 }}>
-                        Now Tk {edit.new_total}
+                        Now {formatBDT(edit.new_total)}
                       </div>
                     </div>
                   </div>
