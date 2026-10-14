@@ -1,14 +1,6 @@
-import FullPageSpinner from './FullPageSpinner'
-import { Navigate } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
+import ProtectedRoute from './ProtectedRoute'
 
+// Admin & finance area (claims register). Kept for backwards compatibility.
 export default function AdminRoute({ children }) {
-  const { user, isAdmin, loading } = useAuth()
-
-  if (loading) {
-    return <FullPageSpinner />
-  }
-
-  if (!user || !isAdmin) return <Navigate to="/dashboard" replace />
-  return children
+  return <ProtectedRoute roles={['admin', 'finance']}>{children}</ProtectedRoute>
 }

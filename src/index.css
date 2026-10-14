@@ -1038,3 +1038,36 @@ tr:hover td { background: #FAFAFB; }
 }
 
 .table-compact-scroll th { background: var(--bg-subtle) !important; color: var(--text-muted) !important; border-bottom: 1px solid var(--border) !important; }
+
+/* ── Phase 1 components ─────────────────────────────────────────────────── */
+.icon-tile { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--primary-50); color: var(--primary); flex-shrink: 0; }
+.tone-slate { background: #F1F5F9; color: #475569; }
+.tone-rose { background: #FFF1F2; color: #E11D48; }
+.tone-emerald { background: #ECFDF5; color: #059669; }
+.tone-brand { background: var(--primary-50); color: var(--primary); }
+.btn-success { background: #059669; color: #fff; padding: 6px 8px; }
+.btn-success:hover:not(:disabled) { background: #047857; }
+.flag { display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; padding: 1px 6px; font-size: 11px; font-weight: 500; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.flag-bad { background: #FFF1F2; color: #BE123C; box-shadow: inset 0 0 0 1px rgba(225,29,72,.15); }
+.flag-warn { background: #FFFBEB; color: #B45309; box-shadow: inset 0 0 0 1px rgba(217,119,6,.2); }
+.flag-ok { color: #059669; }
+.dot { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10px; font-weight: 600; background: #E2E8F0; color: #94A3B8; }
+.dot-approved { background: #10B981; color: #fff; }
+.dot-pending { background: var(--primary); color: #fff; box-shadow: 0 0 0 4px var(--primary-100); }
+.dot-rejected { background: #E11D48; color: #fff; }
+.chain { position: relative; display: flex; flex-direction: column; gap: 14px; padding-left: 28px; }
+.chain::before { content: ''; position: absolute; left: 9px; top: 6px; bottom: 6px; width: 1px; background: var(--border-strong); }
+.chain-item { position: relative; }
+.chain-dot { position: absolute; left: -28px; top: 1px; width: 19px; height: 19px; border-radius: 50%; display: grid; place-items: center; background: #fff; box-shadow: inset 0 0 0 1px var(--border-strong); color: #fff; }
+.chain-approved .chain-dot { background: #10B981; box-shadow: none; }
+.chain-rejected .chain-dot { background: #E11D48; box-shadow: none; }
+.chain-pending .chain-dot { box-shadow: inset 0 0 0 2px var(--primary); }
+.chain-pending .chain-dot::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--primary); }
+.chain-label { font-weight: 500; }
+.chain-sub { font-size: 12px; color: var(--text-secondary); }
+.chain-compact { gap: 10px; }
+.org-chip { margin: 0 12px 12px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); background: #fff; border-radius: var(--radius); padding: 8px 10px; }
+.org-chip-logo { width: 20px; height: 20px; border-radius: 5px; background: #059669; color: #fff; display: grid; place-items: center; font-size: 10px; font-weight: 700; }
+.sb-count { margin-left: auto; font-size: 11px; font-weight: 600; background: var(--primary); color: #fff; border-radius: 999px; padding: 0 6px; line-height: 18px; }
+@media (max-width: 1100px) { .split { grid-template-columns: 1fr !important; } }
+@media (max-width: 900px) { .org-chip, .sb-count { display: none; } }

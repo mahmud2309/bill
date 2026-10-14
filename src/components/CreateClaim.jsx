@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { generateClaimPDF } from '../utils/pdfGenerator'
 import { computeClaimTotals } from '../utils/claimTotals'
+import TripPolicyBar from './TripPolicyBar'
 import PDFPreviewModal from './PDFPreviewModal'
 import {
   User, MapPin, ChevronRight, ChevronLeft,
@@ -64,6 +65,7 @@ export default function CreateClaim() {
   const [form, setForm] = useState({
     employeeName: '', employeeId: '', designation: '', department: '',
     purpose: '', claimDate: new Date().toISOString().split('T')[0],
+    tripType: 'outstation', cityTier: '',
     advanceBill: '0', meals: {
       Breakfast: { selected: false, amount: '0', remark: '' },
       Lunch: { selected: false, amount: '0', remark: '' },
@@ -272,6 +274,8 @@ export default function CreateClaim() {
         extra_costs: extraCosts,
         status: 'pending',
         ai_input: aiInput || null,
+        trip_type: form.tripType || null,
+        city_tier: form.cityTier ? Number(form.cityTier) : null,
         notes: JSON.stringify(form.meals),
       }])
       if (err) throw err
@@ -480,6 +484,12 @@ export default function CreateClaim() {
                     </button>
                   </div>
                 </div>
+
+                <TripPolicyBar
+                  tripType={form.tripType} cityTier={form.cityTier}
+                  onChange={(k, v) => upd(k, v)}
+                  rows={rows} meals={form.meals} extraCosts={extraCosts} totalBill={totalBill}
+                />
 
                 {/* Collapsible AI Drawer */}
                 {showAiBox && (
@@ -1062,6 +1072,12 @@ export default function CreateClaim() {
                           <span style={{ fontSize: '0.74rem' }}>AI Autofill</span>
                         </button>
                       </div>
+
+                      <TripPolicyBar
+                        tripType={form.tripType} cityTier={form.cityTier}
+                        onChange={(k, v) => upd(k, v)}
+                        rows={rows} meals={form.meals} extraCosts={extraCosts} totalBill={totalBill}
+                      />
 
                       {/* Mobile AI prompt drawer */}
                       {showAiBox && (

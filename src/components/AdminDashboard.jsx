@@ -74,14 +74,16 @@ export default function AdminDashboard() {
   const updateStatus = async (id, status) => {
     setActing(id + status)
     setError('')
-    const { error: err } = await supabase
-      .from('claims')
-      .update({ status })
-      .eq('id', id)
+    // Approvals go through the approval chain (manager → finance); "paid" is a direct update.
+    const { data, error: err } = status === 'approved'
+      ? await supabase.rpc('act_on_claim', { p_claim: id, p_action: 'approve', p_comment: null })
+      : await supabase.from('claims').update({ status }).eq('id', id)
     if (err) {
       setError(err.message)
     } else {
-      setClaims(cs => cs.map(c => c.id === id ? { ...c, status } : c))
+      const next = status === 'approved' ? (data || 'pending') : status
+      setClaims(cs => cs.map(c => c.id === id ? { ...c, status: next } : c))
+      if (status === 'approved' && next === 'pending') load()
     }
     setActing(null)
   }
@@ -152,8 +154,8 @@ export default function AdminDashboard() {
         {/* Header */}
         <div className="flex items-center justify-between" style={{ marginBottom: 32 }}>
           <div>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: 600, letterSpacing: '-0.03em' }}>Admin Panel</h1>
-            <p className="text-muted text-sm" style={{ marginTop: 4 }}>Review, approve, and pay all user claims</p>
+            <h1 style={{ fontSize: '1.75rem', fontWeight: 600, letterSpacing: '-0.03em' }}>All claims</h1>
+            <p className="text-muted text-sm" style={{ marginTop: 4 }}>Every claim in your organization · approve the current step or mark approved claims as paid</p>
           </div>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             <div className="glass" style={{ display: 'flex', padding: 4, borderRadius: 8, marginRight: 8 }}>
@@ -286,7 +288,7 @@ export default function AdminDashboard() {
                                     {acting === c.id + 'approved'
                                       ? <div className="spinner" style={{ width: 12, height: 12 }} />
                                       : <ThumbsUp size={12} />}
-                                    Approve
+                                    Approve step
                                   </button>
                                 )}
                                 {isApproved && (

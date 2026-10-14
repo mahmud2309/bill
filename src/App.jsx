@@ -8,19 +8,36 @@ import CreateClaim from './components/CreateClaim'
 import ClaimHistory from './components/ClaimHistory'
 import AdminDashboard from './components/AdminDashboard'
 import Profile from './components/Profile'
-import { LayoutDashboard, PlusCircle, History, LogOut, ShieldCheck, User } from 'lucide-react'
+import Onboarding from './components/Onboarding'
+import Team from './components/Team'
+import Policies from './components/Policies'
+import Approvals from './components/Approvals'
+import { useEffect, useState } from 'react'
+import { supabase } from './lib/supabase'
+import { ROLE_LABELS } from './utils/roles'
+import { LayoutDashboard, PlusCircle, History, LogOut, ShieldCheck, User, CheckSquare, Users, FileStack } from 'lucide-react'
 
 const TITLES = {
   '/dashboard': 'Dashboard',
   '/create': 'New claim',
   '/history': 'My claims',
   '/profile': 'Profile',
-  '/admin': 'Admin · Claims & approvals',
+  '/admin': 'All claims',
+  '/approvals': 'Approvals',
+  '/team': 'Team',
+  '/policies': 'Policies',
 }
 
 function Sidebar() {
-  const { user, profile, isAdmin, signOut } = useAuth()
+  const { user, profile, org, role, isAdmin, isFinance, canApprove, signOut } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const [queueCount, setQueueCount] = useState(0)
+
+  useEffect(() => {
+    if (!canApprove) return
+    supabase.rpc('my_approval_queue').then(({ data, error }) => { if (!error) setQueueCount((data || []).length) })
+  }, [canApprove, pathname])
 
   const handleLogout = async () => {
     await signOut()
@@ -33,23 +50,32 @@ function Sidebar() {
 
   return (
     <aside className="sidebar">
-      <NavLink to={isAdmin ? '/admin' : '/dashboard'} className="sb-brand">
+      <NavLink to="/dashboard" className="sb-brand">
         <div className="nav-logo">B</div>
         <span className="sb-brand-name">BillFlow</span>
       </NavLink>
 
+      {org && (
+        <div className="org-chip">
+          <div className="org-chip-logo">{org.name.slice(0, 1).toUpperCase()}</div>
+          <div style={{ minWidth: 0, lineHeight: 1.25 }}>
+            <div style={{ fontWeight: 500, fontSize: 12.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{org.name}</div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{ROLE_LABELS[role]}</div>
+          </div>
+        </div>
+      )}
+
       <nav className="sb-nav">
-        {isAdmin ? (
-          <>
-            <NavLink to="/admin" className={link}><ShieldCheck size={16} /><span>Claims &amp; approvals</span></NavLink>
-          </>
-        ) : (
-          <>
-            <NavLink to="/dashboard" className={link}><LayoutDashboard size={16} /><span>Dashboard</span></NavLink>
-            <NavLink to="/create" className={link}><PlusCircle size={16} /><span>New claim</span></NavLink>
-            <NavLink to="/history" className={link}><History size={16} /><span>My claims</span></NavLink>
-          </>
+        <NavLink to="/dashboard" className={link}><LayoutDashboard size={16} /><span>Dashboard</span></NavLink>
+        <NavLink to="/create" className={link}><PlusCircle size={16} /><span>New claim</span></NavLink>
+        <NavLink to="/history" className={link}><History size={16} /><span>My claims</span></NavLink>
+        {canApprove && (
+          <NavLink to="/approvals" className={link}><CheckSquare size={16} /><span>Approvals</span>{queueCount > 0 && <em className="sb-count" style={{ fontStyle: 'normal' }}>{queueCount}</em>}</NavLink>
         )}
+        {isFinance && <NavLink to="/admin" className={link}><FileStack size={16} /><span>All claims</span></NavLink>}
+        {(isAdmin || isFinance) && <div className="sb-section">Workspace</div>}
+        {isAdmin && <NavLink to="/team" className={link}><Users size={16} /><span>Team</span></NavLink>}
+        {isFinance && <NavLink to="/policies" className={link}><ShieldCheck size={16} /><span>Policies</span></NavLink>}
         <div className="sb-section">Account</div>
         <NavLink to="/profile" className={link}><User size={16} /><span>Profile</span></NavLink>
       </nav>
@@ -58,7 +84,7 @@ function Sidebar() {
         <div className="avatar">{initials}</div>
         <div className="sb-user-meta">
           <div className="sb-user-name">{name}</div>
-          <div className="sb-user-sub">{isAdmin ? 'Admin' : (profile?.designation || user.email)}</div>
+          <div className="sb-user-sub">{profile?.designation || user.email}</div>
         </div>
         <button onClick={handleLogout} className="btn btn-ghost btn-sm" title="Sign out" aria-label="Sign out">
           <LogOut size={15} />
@@ -69,7 +95,7 @@ function Sidebar() {
 }
 
 function AppLayout() {
-  const { user } = useAuth()
+  const { user, hasOrg } = useAuth()
   const { pathname } = useLocation()
   const routes = (
     <Routes>
@@ -79,11 +105,15 @@ function AppLayout() {
       <Route path="/history"   element={<ProtectedRoute><ClaimHistory /></ProtectedRoute>} />
       <Route path="/profile"   element={<ProtectedRoute><Profile /></ProtectedRoute>} />
       <Route path="/admin"     element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+      <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
+      <Route path="/approvals" element={<ProtectedRoute roles={['manager', 'finance', 'admin']}><Approvals /></ProtectedRoute>} />
+      <Route path="/team"      element={<ProtectedRoute roles={['admin']}><Team /></ProtectedRoute>} />
+      <Route path="/policies"  element={<ProtectedRoute roles={['finance', 'admin']}><Policies /></ProtectedRoute>} />
       <Route path="/"          element={<Navigate to="/dashboard" replace />} />
     </Routes>
   )
 
-  if (!user || pathname === '/login') return routes
+  if (!user || !hasOrg || pathname === '/login' || pathname === '/onboarding') return routes
 
   return (
     <div className="app-shell">

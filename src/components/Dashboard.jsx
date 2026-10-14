@@ -5,6 +5,8 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { FileText, Plus, ArrowRight } from 'lucide-react'
 import { formatBDT, formatDate } from '../utils/format'
+import ApprovalChain from './ApprovalChain'
+import PolicyFlags from './PolicyFlags'
 
 const STATUS = {
   pending:  { label: 'Pending',  cls: 'badge-warning' },
@@ -24,6 +26,7 @@ export default function Dashboard() {
   const { user, profile } = useAuth()
   const [filter, setFilter] = useState('all')
   const [error, setError] = useState('')
+  const [chain, setChain] = useState([])
   const navigate = useNavigate()
   const [claims, setClaims] = useState([])
   const [loading, setLoading] = useState(true)
@@ -38,8 +41,19 @@ export default function Dashboard() {
         if (err) setError(err.message || 'Failed to load claims.')
         if (data) setClaims(data)
         setLoading(false)
+        const latest = (data || []).find(c => c.status === 'pending')
+        if (latest) {
+          supabase.from('claim_approvals').select('*').eq('claim_id', latest.id).order('step_no')
+            .then(async ({ data: steps }) => {
+              const ids = [...new Set((steps || []).map(x => x.acted_by || x.approver_id).filter(Boolean))]
+              const { data: ppl } = ids.length ? await supabase.from('profiles').select('id, employee_name, email').in('id', ids) : { data: [] }
+              const nm = Object.fromEntries((ppl || []).map(p => [p.id, p.employee_name || p.email]))
+              setChain((steps || []).map(x => ({ ...x, approver_name: nm[x.acted_by || x.approver_id] })))
+            })
+        }
       })
   }, [user.id])
+  const latestPending = claims.find(c => c.status === 'pending')
 
   const sum = (list) => list.reduce((s, c) => s + (parseFloat(c.total_amount) || 0), 0)
   const byStatus = (st) => claims.filter(c => c.status === st)
@@ -97,6 +111,7 @@ export default function Dashboard() {
           ))}
         </div>
 
+        <div className="split" style={{ display: 'grid', gridTemplateColumns: latestPending ? 'minmax(0,1fr) 320px' : '1fr', gap: 20, alignItems: 'start' }}>
         <div className="card" style={{ overflow: 'hidden' }}>
           <div className="card-head">
             <div className="card-title">Recent claims</div>
@@ -158,6 +173,16 @@ export default function Dashboard() {
               View all claims <ArrowRight size={13} />
             </button>
           </div>
+        </div>
+
+        {latestPending && (
+          <div className="card" style={{ padding: 20 }}>
+            <div className="card-title">Approval progress</div>
+            <div className="text-muted" style={{ fontSize: 12.5, marginTop: 2, marginBottom: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{latestPending.purpose} · {formatBDT(latestPending.total_amount)}</div>
+            <ApprovalChain steps={chain} submittedAt={latestPending.created_at} />
+            {(latestPending.policy_flags || []).length > 0 && <div style={{ marginTop: 16 }}><PolicyFlags flags={latestPending.policy_flags} /></div>}
+          </div>
+        )}
         </div>
       </div>
     </div>
