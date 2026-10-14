@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { t } from '../i18n'
+import LangToggle from './LangToggle'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
@@ -44,7 +46,8 @@ export default function Login() {
 
   return (
     <div className="auth">
-      <div className="auth-left">
+      <div className="auth-left" style={{ position: 'relative' }}>
+        <LangToggle style={{ position: 'absolute', top: 20, right: 24 }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div className="nav-logo" style={{ width: 32, height: 32 }}>B</div>
           <span style={{ fontWeight: 600, fontSize: 16, letterSpacing: '-0.01em' }}>BillFlow</span>
@@ -90,7 +93,7 @@ export default function Login() {
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div className="form-group">
-              <label className="form-label">Work email</label>
+              <label className="form-label">{t('Work email')}</label>
               <div style={{ position: 'relative' }}>
                 <Mail size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                 <input
@@ -107,7 +110,7 @@ export default function Login() {
             </div>
 
             <div className="form-group">
-              <label className="form-label">Password</label>
+              <label className="form-label">{t('Password')}</label>
               <div style={{ position: 'relative' }}>
                 <Lock size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                 <input

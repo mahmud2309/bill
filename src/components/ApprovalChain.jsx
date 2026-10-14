@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { Check, X } from 'lucide-react'
 
 const ROLE = { manager: 'Line manager', finance: 'Finance' }
@@ -7,7 +8,7 @@ export default function ApprovalChain({ steps = [], submittedAt, compact = false
   const items = [{ key: 's', label: 'Submitted', sub: submittedAt ? new Date(submittedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '', state: 'approved' },
     ...steps.map(s => ({
       key: s.id || s.step_no,
-      label: `${ROLE[s.role] || s.role}${s.approver_name ? ` · ${s.approver_name}` : ''}`,
+      label: `${t(ROLE[s.role] || s.role)}${s.approver_name ? ` · ${s.approver_name}` : ''}`,
       sub: s.status === 'approved' ? `Approved ${s.acted_at ? new Date(s.acted_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : ''}`
         : s.status === 'rejected' ? `Rejected${s.comment ? ` — ${s.comment}` : ''}`
         : s.status === 'pending' ? 'Waiting for review'
@@ -19,7 +20,7 @@ export default function ApprovalChain({ steps = [], submittedAt, compact = false
       {items.map(it => (
         <div key={it.key} className={`chain-item chain-${it.state}`}>
           <span className="chain-dot">{it.state === 'approved' ? <Check size={11} strokeWidth={3} /> : it.state === 'rejected' ? <X size={11} strokeWidth={3} /> : null}</span>
-          <div><div className="chain-label">{it.label}</div><div className="chain-sub">{it.sub}</div></div>
+          <div><div className="chain-label">{t(it.label)}</div><div className="chain-sub">{it.sub}</div></div>
         </div>
       ))}
     </div>

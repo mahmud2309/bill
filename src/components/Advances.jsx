@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { t } from '../i18n'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { Plus, AlertCircle, Wallet, Ban } from 'lucide-react'
@@ -55,10 +56,10 @@ export default function Advances() {
     <div className="page"><div className="container">
       <div className="page-header">
         <div>
-          <h1 className="page-title">Cash advances</h1>
+          <h1 className="page-title">{t('Cash advances')}</h1>
           <p className="page-sub">Record-keeping only — no payments are made through BillFlow. An advance is deducted from the claim it is linked to and marked settled when that claim is paid.</p>
         </div>
-        {isFinance && !form && <button className="btn btn-primary" onClick={() => setForm({ user_id: '', request_id: '', amount: '', issued_on: new Date().toISOString().slice(0, 10), method: 'cash', reference: '', note: '' })}><Plus size={15} />Record advance</button>}
+        {isFinance && !form && <button className="btn btn-primary" onClick={() => setForm({ user_id: '', request_id: '', amount: '', issued_on: new Date().toISOString().slice(0, 10), method: 'cash', reference: '', note: '' })}><Plus size={15} />{t('Record advance')}</button>}
       </div>
       {error && <div className="alert alert-error" style={{ marginBottom: 16 }}><AlertCircle size={15} />{error}</div>}
 
@@ -74,27 +75,27 @@ export default function Advances() {
       {form && (
         <form className="card" style={{ padding: 20, marginBottom: 20 }} onSubmit={save}>
           <div className="grid-2" style={{ gap: 12 }}>
-            <label className="form-label">Employee<select className="form-select" required {...f('user_id')}><option value="">Choose…</option>{members.map(m => <option key={m.id} value={m.id}>{m.employee_name || m.email}</option>)}</select></label>
+            <label className="form-label">{t('Employee')}<select className="form-select" required {...f('user_id')}><option value="">Choose…</option>{members.map(m => <option key={m.id} value={m.id}>{m.employee_name || m.email}</option>)}</select></label>
             <label className="form-label">Approved trip (optional)<select className="form-select" {...f('request_id')}><option value="">—</option>{requests.filter(r => !form.user_id || r.user_id === form.user_id).map(r => <option key={r.id} value={r.id}>{r.destination} · {formatDate(r.start_date)}{Number(r.advance_requested) ? ` · asked ${formatBDT(r.advance_requested)}` : ''}</option>)}</select></label>
             <label className="form-label">Amount (৳)<input className="form-input" type="number" min="1" required {...f('amount')} /></label>
-            <label className="form-label">Issued on<input className="form-input" type="date" required {...f('issued_on')} /></label>
+            <label className="form-label">{t('Issued on')}<input className="form-input" type="date" required {...f('issued_on')} /></label>
             <label className="form-label">Handed over as<select className="form-select" {...f('method')}>{Object.entries(METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-            <label className="form-label">Reference<input className="form-input" {...f('reference')} placeholder="Voucher no." /></label>
+            <label className="form-label">{t('Reference')}<input className="form-input" {...f('reference')} placeholder="Voucher no." /></label>
           </div>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
-            <button type="button" className="btn btn-secondary" onClick={() => setForm(null)}>Cancel</button>
-            <button className="btn btn-primary">Save record</button>
+            <button type="button" className="btn btn-secondary" onClick={() => setForm(null)}>{t('Cancel')}</button>
+            <button className="btn btn-primary">{t('Save record')}</button>
           </div>
         </form>
       )}
 
       <div className="card" style={{ overflow: 'hidden' }}>
         {loading ? <div style={{ padding: 40, display: 'grid', placeItems: 'center' }}><div className="spinner" /></div> : list.length === 0 ? (
-          <div style={{ padding: 56, textAlign: 'center' }}><p style={{ fontWeight: 600 }}>No advances recorded</p></div>
+          <div style={{ padding: 56, textAlign: 'center' }}><p style={{ fontWeight: 600 }}>{t('No advances recorded')}</p></div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table>
-              <thead><tr>{isFinance && <th style={{ paddingLeft: 20 }}>Employee</th>}<th style={!isFinance ? { paddingLeft: 20 } : undefined}>Issued</th><th>Method</th><th>Reference</th><th style={{ textAlign: 'right' }}>Amount</th><th>Status</th><th style={{ paddingRight: 20 }} /></tr></thead>
+              <thead><tr>{isFinance && <th style={{ paddingLeft: 20 }}>{t('Employee')}</th>}<th style={!isFinance ? { paddingLeft: 20 } : undefined}>{t('Issued')}</th><th>{t('Method')}</th><th>{t('Reference')}</th><th style={{ textAlign: 'right' }}>{t('Amount')}</th><th>{t('Status')}</th><th style={{ paddingRight: 20 }} /></tr></thead>
               <tbody>
                 {list.map(a => (
                   <tr key={a.id}>
@@ -104,7 +105,7 @@ export default function Advances() {
                     <td className="text-muted">{a.reference || '—'}</td>
                     <td className="tabular" style={{ textAlign: 'right', fontWeight: 500 }}>{formatBDT(a.amount)}</td>
                     <td><span className={`badge ${STATUS[a.status]}`} style={{ textTransform: 'capitalize' }}>{a.status}</span>{a.settled_at && <div className="text-muted" style={{ fontSize: 11 }}>{formatDate(a.settled_at)}</div>}</td>
-                    <td style={{ paddingRight: 20, textAlign: 'right' }}>{isFinance && a.status === 'outstanding' && <button className="btn btn-ghost btn-sm" onClick={() => voidIt(a.id)}><Ban size={12} />Void</button>}</td>
+                    <td style={{ paddingRight: 20, textAlign: 'right' }}>{isFinance && a.status === 'outstanding' && <button className="btn btn-ghost btn-sm" onClick={() => voidIt(a.id)}><Ban size={12} />{t('Void')}</button>}</td>
                   </tr>
                 ))}
               </tbody>

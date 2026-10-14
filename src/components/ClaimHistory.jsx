@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { t } from '../i18n'
 import { formatBDT } from '../utils/format'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
@@ -13,6 +14,8 @@ import {
 import EditClaimModal from './EditClaimModal'
 import HistoryDrawer from './HistoryDrawer'
 import PolicyFlags from './PolicyFlags'
+import { exportCSV, exportXLSX, CLAIM_COLUMNS } from '../utils/exportData'
+import { FileSpreadsheet } from 'lucide-react'
 import { ChainDots } from './ApprovalChain'
 
 const STATUS = {
@@ -112,7 +115,7 @@ export default function ClaimHistory() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
           <div>
             <h1 style={{ fontSize: '1.65rem', fontWeight: 600, letterSpacing: '-0.03em', margin: 0 }}>
-              Claim History
+              {t('Claim History')}
             </h1>
             <p className="text-muted text-sm" style={{ marginTop: 3 }}>
               Review, track reimbursement status, and preview official PDFs
@@ -120,11 +123,13 @@ export default function ClaimHistory() {
           </div>
           
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button className="btn btn-secondary btn-sm" onClick={() => exportCSV(filtered, CLAIM_COLUMNS, 'billflow-claims')} title={t('Export CSV')}>CSV</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => exportXLSX([{ name: 'Claims', rows: filtered, columns: CLAIM_COLUMNS }], 'billflow-claims')} title={t('Export Excel')}><FileSpreadsheet size={13} />Excel</button>
             <button className="btn btn-secondary btn-sm" onClick={fetchClaims} disabled={loading} style={{ gap: 5 }}>
-              <RefreshCw size={13} className={loading ? 'spinner' : ''} /> Refresh
+              <RefreshCw size={13} className={loading ? 'spinner' : ''} /> {t('Refresh')}
             </button>
             <button className="btn btn-primary btn-sm" onClick={() => navigate('/create')} style={{ gap: 5, fontWeight: 700 }}>
-              <Plus size={14} /> New Claim
+              <Plus size={14} /> {t('New Claim')}
             </button>
           </div>
         </div>
@@ -176,7 +181,7 @@ export default function ClaimHistory() {
           <div className="glass" style={{ padding: '14px 16px', borderRadius: 'var(--radius)', borderLeft: '3px solid var(--success)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
               <span style={{ fontSize: '0.74rem', color: 'var(--success)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>
-                Approved
+                {t('Approved')}
               </span>
               <div style={{ width: 28, height: 28, borderRadius: 6, background: 'rgba(16,185,129,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <CheckCircle2 size={14} color="var(--success)" />
@@ -214,23 +219,23 @@ export default function ClaimHistory() {
           
           {/* Status Tabs with Live Count Pills */}
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {TABS.map(t => {
-              const count = t === 'all'
+            {TABS.map(tb => {
+              const count = tb === 'all'
                 ? stats.totalCount
-                : (t === 'pending' ? stats.pendingCount : (t === 'approved' ? stats.approvedCount : stats.rejectedCount))
+                : (tb === 'pending' ? stats.pendingCount : (tb === 'approved' ? stats.approvedCount : stats.rejectedCount))
               return (
                 <button
-                  key={t}
-                  className={`btn btn-sm ${tab === t ? 'btn-primary' : 'btn-secondary'}`}
-                  onClick={() => setTab(t)}
+                  key={tb}
+                  className={`btn btn-sm ${tab === tb ? 'btn-primary' : 'btn-secondary'}`}
+                  onClick={() => setTab(tb)}
                   style={{ textTransform: 'capitalize', fontSize: '0.76rem', gap: 6, padding: '5px 10px' }}
                 >
-                  <span>{t}</span>
+                  <span>{t(tb[0].toUpperCase() + tb.slice(1))}</span>
                   <span style={{
                     fontSize: '0.68rem',
                     padding: '1px 5px',
                     borderRadius: 10,
-                    background: tab === t ? 'rgba(255,255,255,0.22)' : 'var(--border)',
+                    background: tab === tb ? 'rgba(255,255,255,0.22)' : 'var(--border)',
                     fontWeight: 700
                   }}>
                     {count}
@@ -269,8 +274,8 @@ export default function ClaimHistory() {
                 onChange={e => setSortBy(e.target.value)}
                 style={{ height: 34, fontSize: '0.75rem', padding: '0 8px', width: 'auto' }}
               >
-                <option value="newest">Newest</option>
-                <option value="oldest">Oldest</option>
+                <option value="newest">{t('Newest')}</option>
+                <option value="oldest">{t('Oldest')}</option>
                 <option value="amount">Highest Amount</option>
               </select>
             </div>
@@ -287,7 +292,7 @@ export default function ClaimHistory() {
           ) : filtered.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '60px 20px' }}>
               <FileText size={44} color="var(--text-muted)" style={{ margin: '0 auto 12px', display: 'block', opacity: 0.6 }} />
-              <p style={{ fontWeight: 600, fontSize: '0.95rem', marginBottom: 4 }}>No claims found</p>
+              <p style={{ fontWeight: 600, fontSize: '0.95rem', marginBottom: 4 }}>{t('No claims found')}</p>
               <p className="text-muted text-sm" style={{ maxWidth: 360, margin: '0 auto 16px' }}>
                 {search || tab !== 'all' ? 'Try clearing your search or selecting a different tab filter.' : 'You have not submitted any travel allowance claims yet.'}
               </p>
@@ -308,14 +313,14 @@ export default function ClaimHistory() {
                 <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                   <thead>
                     <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)' }}>
-                      <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', width: 95 }}>Date</th>
+                      <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', width: 95 }}>{t('Date')}</th>
                       <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Approval &amp; flags</th>
-                      <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Purpose</th>
-                      <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', textAlign: 'right', width: 110 }}>Total Bill</th>
-                      <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', textAlign: 'right', width: 100 }}>Advance</th>
-                      <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', textAlign: 'right', width: 110 }}>Net Due</th>
-                      <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', textAlign: 'center', width: 100 }}>Status</th>
-                      <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', textAlign: 'center', width: 140 }}>Actions</th>
+                      <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Purpose')}</th>
+                      <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', textAlign: 'right', width: 110 }}>{t('Total Bill')}</th>
+                      <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', textAlign: 'right', width: 100 }}>{t('Advance')}</th>
+                      <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', textAlign: 'right', width: 110 }}>{t('Net Due')}</th>
+                      <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', textAlign: 'center', width: 100 }}>{t('Status')}</th>
+                      <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', textAlign: 'center', width: 140 }}>{t('Actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -372,7 +377,7 @@ export default function ClaimHistory() {
                         {/* Status */}
                         <td style={{ padding: '11px 14px', textAlign: 'center' }}>
                           <span className={`badge ${STATUS[c.status]?.cls || 'badge-default'}`}>
-                            {STATUS[c.status]?.label || c.status}
+                            {t(STATUS[c.status]?.label || c.status)}
                           </span>
                         </td>
 
@@ -445,7 +450,7 @@ export default function ClaimHistory() {
                         </div>
                       </div>
                       <span className={`badge ${STATUS[c.status]?.cls || 'badge-default'}`}>
-                        {STATUS[c.status]?.label || c.status}
+                        {t(STATUS[c.status]?.label || c.status)}
                       </span>
                     </div>
 
@@ -469,21 +474,21 @@ export default function ClaimHistory() {
                       border: '1px solid var(--border)'
                     }}>
                       <div>
-                        <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total</div>
+                        <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Total')}</div>
                         <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                           {formatBDT(parseFloat(c.total_amount || 0), 0)}
                         </div>
                       </div>
 
                       <div>
-                        <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Advance</div>
+                        <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Advance')}</div>
                         <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--danger)' }}>
                           {formatBDT(parseFloat(c.advance_bill || 0), 0)}
                         </div>
                       </div>
 
                       <div>
-                        <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Due</div>
+                        <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Due')}</div>
                         <div style={{ fontSize: '0.88rem', fontWeight: 600, color: parseFloat(c.due_amount || 0) < 0 ? 'var(--danger)' : 'var(--primary)' }}>
                           {formatBDT(parseFloat(c.due_amount || 0), 0)}
                         </div>

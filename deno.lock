@@ -1,0 +1,37 @@
+{
+  "version": "5",
+  "specifiers": {
+    "jsr:@deno/installer-shell-setup@*": "0.3.4"
+  },
+  "jsr": {
+    "@deno/installer-shell-setup@0.3.4": {
+      "integrity": "48665d1a737d487cce6874bc97bba70a5aeffa7053aca3f60df93c6fab8963b4"
+    }
+  },
+  "redirects": {
+    "https://esm.sh/@supabase/supabase-js@2": "https://esm.sh/@supabase/supabase-js@2.117.3"
+  },
+  "remote": {
+    "https://esm.sh/@supabase/supabase-js@2.117.3": "614f9e550b12b4be7054f947cc4949ebcc0eceeb8e83f7e226cc875356e9b126"
+  },
+  "workspace": {
+    "packageJson": {
+      "dependencies": [
+        "npm:@supabase/supabase-js@^2.39.7",
+        "npm:@types/react-dom@^18.3.1",
+        "npm:@types/react@^18.3.1",
+        "npm:@vitejs/plugin-react@^4.2.1",
+        "npm:framer-motion@^11.2.0",
+        "npm:jspdf-autotable@^3.8.3",
+        "npm:jspdf@^2.5.1",
+        "npm:lucide-react@0.383",
+        "npm:react-dom@^18.3.1",
+        "npm:react-router-dom@^6.22.3",
+        "npm:react@^18.3.1",
+        "npm:tesseract.js@^5.1.1",
+        "npm:vite@^5.2.0",
+        "npm:xlsx@~0.18.5"
+      ]
+    }
+  }
+}

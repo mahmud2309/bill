@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { t } from '../i18n'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { supabase } from '../lib/supabase'
@@ -83,13 +84,13 @@ export default function Dashboard() {
       <div className="container">
         <div className="page-header">
           <div>
-            <h1 className="page-title">{greeting()}, {name}</h1>
+            <h1 className="page-title">{t(greeting())}, {name}</h1>
             <p className="page-sub">
               Your travel allowance summary · {now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
             </p>
           </div>
           <button className="btn btn-primary" onClick={() => navigate('/create')}>
-            <Plus size={15} /> New claim
+            <Plus size={15} /> {t('New claim')}
           </button>
         </div>
 
@@ -104,7 +105,7 @@ export default function Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
             >
-              <div className="stat-label"><span className="stat-dot" style={{ background: card.dot }} />{card.label}</div>
+              <div className="stat-label"><span className="stat-dot" style={{ background: card.dot }} />{t(card.label)}</div>
               <div className="stat-value">{loading ? '—' : card.value}</div>
               <div className="stat-foot">{card.foot}</div>
             </motion.div>
@@ -114,10 +115,10 @@ export default function Dashboard() {
         <div className="split" style={{ display: 'grid', gridTemplateColumns: latestPending ? 'minmax(0,1fr) 320px' : '1fr', gap: 20, alignItems: 'start' }}>
         <div className="card" style={{ overflow: 'hidden' }}>
           <div className="card-head">
-            <div className="card-title">Recent claims</div>
+            <div className="card-title">{t('Recent claims')}</div>
             <div className="seg">
               {[['all', 'All'], ['open', 'Open'], ['paid', 'Paid'], ['rejected', 'Rejected']].map(([k, l]) => (
-                <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>
+                <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{t(l)}</button>
               ))}
             </div>
           </div>
@@ -134,18 +135,18 @@ export default function Dashboard() {
               <p style={{ fontWeight: 600, marginBottom: 4 }}>{claims.length === 0 ? 'No claims yet' : 'No claims match this filter'}</p>
               <p className="text-muted text-sm">Create a travel claim to get started.</p>
               <button className="btn btn-primary" style={{ marginTop: 16 }} onClick={() => navigate('/create')}>
-                <Plus size={15} /> New claim
+                <Plus size={15} /> {t('New claim')}
               </button>
             </div>
           ) : (
             <table>
               <thead>
                 <tr>
-                  <th style={{ paddingLeft: 20 }}>Date</th>
-                  <th>Purpose</th>
-                  <th>Employee</th>
-                  <th>Status</th>
-                  <th style={{ textAlign: 'right', paddingRight: 20 }}>Amount</th>
+                  <th style={{ paddingLeft: 20 }}>{t('Date')}</th>
+                  <th>{t('Purpose')}</th>
+                  <th>{t('Employee')}</th>
+                  <th>{t('Status')}</th>
+                  <th style={{ textAlign: 'right', paddingRight: 20 }}>{t('Amount')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -156,7 +157,7 @@ export default function Dashboard() {
                     <td style={{ color: 'var(--text-secondary)' }}>{c.employee_name || '—'}</td>
                     <td>
                       <span className={`badge ${STATUS[c.status]?.cls || 'badge-default'}`}>
-                        {STATUS[c.status]?.label || c.status}
+                        {t(STATUS[c.status]?.label || c.status)}
                       </span>
                     </td>
                     <td className="tabular" style={{ textAlign: 'right', paddingRight: 20, fontWeight: 500, whiteSpace: 'nowrap' }}>
@@ -170,14 +171,14 @@ export default function Dashboard() {
           <div style={{ padding: '12px 20px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
             <span>Showing {visible.length} of {claims.length}</span>
             <button className="btn btn-ghost btn-sm" style={{ color: 'var(--primary)' }} onClick={() => navigate('/history')}>
-              View all claims <ArrowRight size={13} />
+              {t('View all claims')} <ArrowRight size={13} />
             </button>
           </div>
         </div>
 
         {latestPending && (
           <div className="card" style={{ padding: 20 }}>
-            <div className="card-title">Approval progress</div>
+            <div className="card-title">{t('Approval progress')}</div>
             <div className="text-muted" style={{ fontSize: 12.5, marginTop: 2, marginBottom: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{latestPending.purpose} · {formatBDT(latestPending.total_amount)}</div>
             <ApprovalChain steps={chain} submittedAt={latestPending.created_at} />
             {(latestPending.policy_flags || []).length > 0 && <div style={{ marginTop: 16 }}><PolicyFlags flags={latestPending.policy_flags} /></div>}

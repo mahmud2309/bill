@@ -1,0 +1,21 @@
+{
+  "name": "BillFlow — Travel claims",
+  "short_name": "BillFlow",
+  "description": "Travel allowance claims, approvals and reimbursements.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F8FAFC",
+  "theme_color": "#4F46E5",
+  "lang": "en",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "New claim", "url": "/create", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Approvals", "url": "/approvals", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

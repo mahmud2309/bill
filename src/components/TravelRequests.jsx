@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { t } from '../i18n'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { Plus, AlertCircle, Plane, X } from 'lucide-react'
@@ -57,29 +58,29 @@ export default function TravelRequests() {
     <div className="page"><div className="container">
       <div className="page-header">
         <div>
-          <h1 className="page-title">Travel requests</h1>
+          <h1 className="page-title">{t('Travel requests')}</h1>
           <p className="page-sub">Get a trip approved before you travel. Approved trips (and any cash advance) can be linked to the claim afterwards.</p>
         </div>
-        {!form && <button className="btn btn-primary" onClick={() => setForm({ ...EMPTY })}><Plus size={15} />New request</button>}
+        {!form && <button className="btn btn-primary" onClick={() => setForm({ ...EMPTY })}><Plus size={15} />{t('New request')}</button>}
       </div>
       {error && <div className="alert alert-error" style={{ marginBottom: 16 }}><AlertCircle size={15} />{error}</div>}
 
       {form && (
         <form className="card" style={{ padding: 20, marginBottom: 20 }} onSubmit={save}>
           <div className="grid-2" style={{ gap: 12 }}>
-            <label className="form-label">Purpose<input className="form-input" required {...f('purpose')} placeholder="Client audit" /></label>
-            <label className="form-label">Destination<input className="form-input" required {...f('destination')} placeholder="Chattogram" /></label>
-            <label className="form-label">Trip type<select className="form-select" {...f('trip_type')}>{Object.entries(TRIP_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-            <label className="form-label">City tier<select className="form-select" {...f('city_tier')}><option value="">—</option>{Object.entries(CITY_TIERS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-            <label className="form-label">From<input className="form-input" type="date" required {...f('start_date')} /></label>
-            <label className="form-label">To<input className="form-input" type="date" required min={form.start_date} {...f('end_date')} /></label>
+            <label className="form-label">{t('Purpose')}<input className="form-input" required {...f('purpose')} placeholder="Client audit" /></label>
+            <label className="form-label">{t('Destination')}<input className="form-input" required {...f('destination')} placeholder="Chattogram" /></label>
+            <label className="form-label">{t('Trip type')}<select className="form-select" {...f('trip_type')}>{Object.entries(TRIP_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            <label className="form-label">{t('City tier')}<select className="form-select" {...f('city_tier')}><option value="">—</option>{Object.entries(CITY_TIERS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            <label className="form-label">{t('From')}<input className="form-input" type="date" required {...f('start_date')} /></label>
+            <label className="form-label">{t('To')}<input className="form-input" type="date" required min={form.start_date} {...f('end_date')} /></label>
             <label className="form-label">Estimated cost (৳)<input className="form-input" type="number" min="0" {...f('estimated_cost')} /></label>
             <label className="form-label">Cash advance needed (৳)<input className="form-input" type="number" min="0" {...f('advance_requested')} /></label>
           </div>
-          <label className="form-label" style={{ marginTop: 12, display: 'block' }}>Notes<textarea className="form-textarea" style={{ minHeight: 60 }} {...f('notes')} /></label>
+          <label className="form-label" style={{ marginTop: 12, display: 'block' }}>{t('Notes')}<textarea className="form-textarea" style={{ minHeight: 60 }} {...f('notes')} /></label>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
-            <button type="button" className="btn btn-secondary" onClick={() => setForm(null)}>Cancel</button>
-            <button className="btn btn-primary" disabled={saving}>Submit for approval</button>
+            <button type="button" className="btn btn-secondary" onClick={() => setForm(null)}>{t('Cancel')}</button>
+            <button className="btn btn-primary" disabled={saving}>{t('Submit for approval')}</button>
           </div>
         </form>
       )}
@@ -88,13 +89,13 @@ export default function TravelRequests() {
         {loading ? <div style={{ padding: 40, display: 'grid', placeItems: 'center' }}><div className="spinner" /></div> : list.length === 0 ? (
           <div style={{ padding: 56, textAlign: 'center' }}>
             <div className="icon-tile tone-brand" style={{ margin: '0 auto' }}><Plane size={18} /></div>
-            <p style={{ fontWeight: 600, marginTop: 12 }}>No travel requests yet</p>
+            <p style={{ fontWeight: 600, marginTop: 12 }}>{t('No travel requests yet')}</p>
             <p className="text-muted">Create one before your next trip.</p>
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table>
-              <thead><tr><th style={{ paddingLeft: 20 }}>Trip</th><th>Dates</th><th>Approval</th><th style={{ textAlign: 'right' }}>Estimate</th><th style={{ textAlign: 'right' }}>Advance</th><th>Status</th><th style={{ paddingRight: 20 }} /></tr></thead>
+              <thead><tr><th style={{ paddingLeft: 20 }}>{t('Trip')}</th><th>{t('Dates')}</th><th>{t('Approval')}</th><th style={{ textAlign: 'right' }}>{t('Estimate')}</th><th style={{ textAlign: 'right' }}>{t('Advance')}</th><th>{t('Status')}</th><th style={{ paddingRight: 20 }} /></tr></thead>
               <tbody>
                 {list.map(r => (
                   <tr key={r.id}>
@@ -104,7 +105,7 @@ export default function TravelRequests() {
                     <td className="tabular" style={{ textAlign: 'right' }}>{formatBDT(r.estimated_cost)}</td>
                     <td className="tabular" style={{ textAlign: 'right' }}>{Number(r.advance_requested) ? formatBDT(r.advance_requested) : '—'}</td>
                     <td><span className={`badge ${STATUS[r.status]}`} style={{ textTransform: 'capitalize' }}>{r.status}</span></td>
-                    <td style={{ paddingRight: 20, textAlign: 'right' }}>{['pending', 'approved'].includes(r.status) && <button className="btn btn-ghost btn-sm" onClick={() => cancel(r.id)} title="Cancel request"><X size={13} />Cancel</button>}</td>
+                    <td style={{ paddingRight: 20, textAlign: 'right' }}>{['pending', 'approved'].includes(r.status) && <button className="btn btn-ghost btn-sm" onClick={() => cancel(r.id)} title="Cancel request"><X size={13} />{t('Cancel')}</button>}</td>
                   </tr>
                 ))}
               </tbody>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '../i18n'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
@@ -36,7 +37,7 @@ export default function Onboarding() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 28 }}>
           <div className="nav-logo" style={{ width: 32, height: 32 }}>B</div>
           <span style={{ fontWeight: 600, fontSize: 16 }}>BillFlow</span>
-          <button className="btn btn-ghost btn-sm" style={{ marginLeft: 'auto' }} onClick={signOut}><LogOut size={14} /> Sign out</button>
+          <button className="btn btn-ghost btn-sm" style={{ marginLeft: 'auto' }} onClick={signOut}><LogOut size={14} /> {t('Sign out')}</button>
         </div>
         <h1 className="page-title">Set up your workspace</h1>
         <p className="page-sub">Signed in as {user?.email}. Join your company with an invite, or create a new organization.</p>

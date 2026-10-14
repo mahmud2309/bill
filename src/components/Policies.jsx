@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { t } from '../i18n'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { Plus, Save, X, Trash2, ShieldCheck, AlertCircle } from 'lucide-react'
@@ -52,10 +53,10 @@ export default function Policies() {
     <div className="page"><div className="container">
       <div className="page-header">
         <div>
-          <h1 className="page-title">Travel policies</h1>
+          <h1 className="page-title">{t('Travel policies')}</h1>
           <p className="page-sub">Caps by grade, city tier and trip type. The most specific active rule applies; claims over a cap are flagged for approvers.</p>
         </div>
-        {isFinance && <button className="btn btn-primary" onClick={() => setEdit({ ...EMPTY })}><Plus size={15} />New policy</button>}
+        {isFinance && <button className="btn btn-primary" onClick={() => setEdit({ ...EMPTY })}><Plus size={15} />{t('New policy')}</button>}
       </div>
       {error && <div className="alert alert-error" style={{ marginBottom: 16 }}><AlertCircle size={15} />{error}</div>}
 
@@ -66,12 +67,12 @@ export default function Policies() {
             <button type="button" className="btn btn-ghost btn-sm" style={{ marginLeft: 'auto' }} onClick={() => setEdit(null)}><X size={14} /></button>
           </div>
           <div className="grid-4">
-            <div className="form-group"><label className="form-label">Name</label><input className="form-input" required value={edit.name} onChange={e => setEdit({ ...edit, name: e.target.value })} placeholder="Outstation · E-3" /></div>
+            <div className="form-group"><label className="form-label">{t('Name')}</label><input className="form-input" required value={edit.name} onChange={e => setEdit({ ...edit, name: e.target.value })} placeholder="Outstation · E-3" /></div>
             <div className="form-group"><label className="form-label">Grade (blank = any)</label><input className="form-input" value={edit.grade || ''} onChange={e => setEdit({ ...edit, grade: e.target.value })} placeholder="E-3" /></div>
-            <div className="form-group"><label className="form-label">City tier</label>
-              <select className="form-select" value={edit.city_tier || ''} onChange={e => setEdit({ ...edit, city_tier: e.target.value })}><option value="">Any</option>{Object.entries(CITY_TIERS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-            <div className="form-group"><label className="form-label">Trip type</label>
-              <select className="form-select" value={edit.trip_type || ''} onChange={e => setEdit({ ...edit, trip_type: e.target.value })}><option value="">Any</option>{Object.entries(TRIP_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+            <div className="form-group"><label className="form-label">{t('City tier')}</label>
+              <select className="form-select" value={edit.city_tier || ''} onChange={e => setEdit({ ...edit, city_tier: e.target.value })}><option value="">{t('Any')}</option>{Object.entries(CITY_TIERS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+            <div className="form-group"><label className="form-label">{t('Trip type')}</label>
+              <select className="form-select" value={edit.trip_type || ''} onChange={e => setEdit({ ...edit, trip_type: e.target.value })}><option value="">{t('Any')}</option>{Object.entries(TRIP_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
           </div>
           <div className="grid-4" style={{ marginTop: 14 }}>
             {CAPS.map(([k, l]) => (
@@ -83,8 +84,8 @@ export default function Policies() {
             </label>
           </div>
           <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <button type="button" className="btn btn-secondary" onClick={() => setEdit(null)}>Cancel</button>
-            <button className="btn btn-primary" disabled={saving}>{saving ? <div className="spinner" /> : <><Save size={14} />Save policy</>}</button>
+            <button type="button" className="btn btn-secondary" onClick={() => setEdit(null)}>{t('Cancel')}</button>
+            <button className="btn btn-primary" disabled={saving}>{saving ? <div className="spinner" /> : <><Save size={14} />{t('Save policy')}</>}</button>
           </div>
         </form>
       )}
@@ -99,7 +100,7 @@ export default function Policies() {
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table>
-              <thead><tr><th style={{ paddingLeft: 20 }}>Policy</th><th>Breakfast</th><th>Lunch</th><th>Dinner</th><th>Per-diem</th><th>Hotel/night</th><th>Max claim</th><th>Status</th>{isFinance && <th style={{ paddingRight: 20 }} />}</tr></thead>
+              <thead><tr><th style={{ paddingLeft: 20 }}>{t('Policy')}</th><th>{t('Breakfast')}</th><th>{t('Lunch')}</th><th>{t('Dinner')}</th><th>{t('Per-diem')}</th><th>Hotel/night</th><th>Max claim</th><th>{t('Status')}</th>{isFinance && <th style={{ paddingRight: 20 }} />}</tr></thead>
               <tbody>
                 {rows.map(p => (
                   <tr key={p.id}>
@@ -108,7 +109,7 @@ export default function Policies() {
                     <td className="tabular">{money(p.per_diem_cap)}</td><td className="tabular">{money(p.hotel_cap)}</td><td className="tabular">{money(p.max_claim_total)}</td>
                     <td><span className={`badge ${p.active ? 'badge-success' : 'badge-default'}`}>{p.active ? 'Active' : 'Off'}</span></td>
                     {isFinance && <td style={{ paddingRight: 20, whiteSpace: 'nowrap', textAlign: 'right' }}>
-                      <button className="btn btn-secondary btn-sm" onClick={() => setEdit({ ...EMPTY, ...p })}>Edit</button>
+                      <button className="btn btn-secondary btn-sm" onClick={() => setEdit({ ...EMPTY, ...p })}>{t('Edit')}</button>
                       <button className="btn btn-ghost btn-sm" onClick={() => remove(p)} title="Delete"><Trash2 size={13} /></button>
                     </td>}
                   </tr>

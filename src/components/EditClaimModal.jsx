@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
+import { t } from '../i18n'
 import { formatBDT } from '../utils/format'
 import { motion } from 'framer-motion'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
-import { computeClaimTotals } from '../utils/claimTotals'
+import { computeClaimTotals, toNum } from '../utils/claimTotals'
+import ClaimExtras from './ClaimExtras'
 import { X, Save, AlertCircle, Plus, Trash2, Receipt } from 'lucide-react'
 
 export default function EditClaimModal({ claim, onClose, onSuccess }) {
@@ -20,6 +22,11 @@ export default function EditClaimModal({ claim, onClose, onSuccess }) {
   
   const [rows, setRows] = useState(claim.itinerary || [])
   const [extraCosts, setExtraCosts] = useState(Array.isArray(claim.extra_costs) ? claim.extra_costs : [])
+  const [extras, setExtras] = useState({ km: claim.total_km ? String(claim.total_km) : '', rate: claim.rate_per_km ? String(claim.rate_per_km) : '', requestId: claim.travel_request_id || '', advanceId: claim.advance_id || '' })
+  const [receipts, setReceipts] = useState([])
+  useEffect(() => {
+    supabase.from('claim_receipts').select('*').eq('claim_id', claim.id).then(({ data }) => setReceipts((data || []).map(r => ({ ...r, ocr: 'done' }))))
+  }, [claim.id])
 
   useEffect(() => {
     try {
@@ -54,12 +61,13 @@ export default function EditClaimModal({ claim, onClose, onSuccess }) {
   const removeExtraCost = (id) => setExtraCosts(prev => prev.filter(c => c.id !== id))
 
   const { tripTotal, mealTotal, extraTotal, totalBill, advanceAmt, due } =
-    computeClaimTotals({ rows, meals: form.meals, extraCosts, advanceBill: form.advanceBill })
+    computeClaimTotals({ rows, meals: form.meals, extraCosts, advanceBill: form.advanceBill, km: extras.km, rate: extras.rate })
 
   const handleSubmit = async () => {
     setSubmitting(true)
     setError('')
     try {
+      if (receipts.some(r => r.uploading || r.ocr === 'running')) throw new Error('Wait for receipts to finish uploading')
       // 1. Update claim
       const { error: err1 } = await supabase.from('claims').update({
         purpose: form.purpose,
@@ -71,8 +79,18 @@ export default function EditClaimModal({ claim, onClose, onSuccess }) {
         total_amount: totalBill,
         extra_costs: extraCosts,
         notes: JSON.stringify(form.meals),
+        total_km: toNum(extras.km),
+        rate_per_km: toNum(extras.km) > 0 ? toNum(extras.rate) : 0,
+        advance_id: extras.advanceId || null,
+        travel_request_id: extras.requestId || null,
       }).eq('id', claim.id)
       if (err1) throw err1
+      for (const r of receipts.filter(r => r.id && !r.claim_id)) {
+        await supabase.from('claim_receipts').update({
+          claim_id: claim.id, ocr_vendor: r.ocr_vendor || null, ocr_date: r.ocr_date || null,
+          ocr_amount: r.ocr_amount === '' || r.ocr_amount == null ? null : toNum(r.ocr_amount), ocr_text: r.ocr_text || null,
+        }).eq('id', r.id)
+      }
 
       // Edit history is recorded by the database trigger log_claim_edit.
       onSuccess()
@@ -94,7 +112,7 @@ export default function EditClaimModal({ claim, onClose, onSuccess }) {
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
           <div>
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 600 }}>Edit Claim</h2>
+            <h2 style={{ fontSize: '1.25rem', fontWeight: 600 }}>{t('Edit Claim')}</h2>
             <p className="text-muted text-sm">Modifying claim for {claim.employee_name}</p>
           </div>
           <button className="btn btn-ghost" onClick={onClose} style={{ padding: 8 }}><X size={18} /></button>
@@ -106,6 +124,15 @@ export default function EditClaimModal({ claim, onClose, onSuccess }) {
           </div>
         )}
 
+        <div style={{ marginBottom: 18 }}>
+          <ClaimExtras
+            value={extras} onChange={(k, v) => setExtras(x => ({ ...x, [k]: v }))}
+            receipts={receipts} setReceipts={setReceipts} policy={null}
+            ownerId={claim.user_id} keepAdvanceId={claim.advance_id}
+            onAddExtra={(name, amount) => setExtraCosts(prev => [...prev, { ...newExtraCost(), name, amount }])}
+            onAdvance={(amt) => upd('advanceBill', String(amt || 0))}
+          />
+        </div>
         <div className="grid-2" style={{ marginBottom: 22 }}>
           <div className="form-group">
             <label className="form-label">Purpose of Visit *</label>
@@ -120,7 +147,7 @@ export default function EditClaimModal({ claim, onClose, onSuccess }) {
         {/* Itinerary table */}
         <div style={{ marginBottom: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <label className="form-label" style={{ marginBottom: 0 }}>Itinerary</label>
+            <label className="form-label" style={{ marginBottom: 0 }}>{t('Itinerary')}</label>
             <button className="btn btn-secondary btn-sm" onClick={() => setRows(rs => [...rs, newRow()])}>
               <Plus size={13} /> Add Row
             </button>
@@ -129,7 +156,7 @@ export default function EditClaimModal({ claim, onClose, onSuccess }) {
             <table style={{ minWidth: 760 }}>
               <thead>
                 <tr>
-                  <th>Date</th><th>From</th><th>Time</th><th>To</th><th>Time</th><th>Transport</th><th>Amount (Tk)</th><th>Remark</th><th></th>
+                  <th>{t('Date')}</th><th>{t('From')}</th><th>{t('Time')}</th><th>{t('To')}</th><th>{t('Time')}</th><th>{t('Transport')}</th><th>{t('Amount (Tk)')}</th><th>{t('Remark')}</th><th></th>
                 </tr>
               </thead>
               <tbody>
@@ -198,7 +225,7 @@ export default function EditClaimModal({ claim, onClose, onSuccess }) {
           </div>
           
           <div className="form-group" style={{ padding: '16px 20px', background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column' }}>
-            <label className="form-label" style={{ marginBottom: 16 }}>Advance Bill</label>
+            <label className="form-label" style={{ marginBottom: 16 }}>{t('Advance Bill')}</label>
             <div style={{ position: 'relative', marginTop: 'auto' }}>
               <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', fontSize: '0.85rem' }}>Tk</span>
               <input type="number" className="form-input" min="0" step="1" style={{ paddingLeft: 34, height: 42, fontSize: '1.05rem', fontWeight: 600 }}
@@ -295,7 +322,7 @@ export default function EditClaimModal({ claim, onClose, onSuccess }) {
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
-          <button className="btn btn-secondary" onClick={onClose}>Cancel</button>
+          <button className="btn btn-secondary" onClick={onClose}>{t('Cancel')}</button>
           <button className="btn btn-primary" onClick={handleSubmit} disabled={submitting || !form.purpose.trim()}>
             {submitting ? <div className="spinner" /> : <Save size={15} />}
             {submitting ? 'Saving…' : 'Save Changes'}

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { t } from '../i18n'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { UserPlus, Copy, Check, Trash2, Save, AlertCircle } from 'lucide-react'
 import { ROLE_LABELS } from '../utils/roles'
+import CsvImport from './CsvImport'
 
 const ROLES = ['user', 'manager', 'finance', 'admin']
 
@@ -76,7 +78,7 @@ export default function Team() {
     <div className="page"><div className="container">
       <div className="page-header">
         <div>
-          <h1 className="page-title">Team</h1>
+          <h1 className="page-title">{t('Team')}</h1>
           <p className="page-sub">{org?.name} · {members.length} member{members.length === 1 ? '' : 's'} · roles, reporting lines and grades</p>
         </div>
       </div>
@@ -85,11 +87,11 @@ export default function Team() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 320px', gap: 20 }} className="split">
         <div className="card" style={{ overflow: 'hidden' }}>
-          <div className="card-head"><div className="card-title">Members</div></div>
+          <div className="card-head"><div className="card-title">{t('Members')}</div></div>
           {loading ? <div style={{ padding: 40, display: 'grid', placeItems: 'center' }}><div className="spinner" /></div> : (
             <div style={{ overflowX: 'auto' }}>
               <table>
-                <thead><tr><th style={{ paddingLeft: 20 }}>Member</th><th>Role</th><th>Reports to</th><th>Grade</th><th style={{ paddingRight: 20 }} /></tr></thead>
+                <thead><tr><th style={{ paddingLeft: 20 }}>{t('Member')}</th><th>{t('Role')}</th><th>{t('Reports to')}</th><th>{t('Grade')}</th><th style={{ paddingRight: 20 }} /></tr></thead>
                 <tbody>
                   {members.map(m => {
                     const d = draft(m); const dirty = !!drafts[m.id]
@@ -120,23 +122,23 @@ export default function Team() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <form className="card" style={{ padding: 20 }} onSubmit={sendInvite}>
-            <div className="card-title" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><UserPlus size={16} color="var(--primary)" />Invite a member</div>
-            <div className="form-group" style={{ marginTop: 14 }}><label className="form-label">Work email</label>
+            <div className="card-title" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><UserPlus size={16} color="var(--primary)" />{t('Invite a member')}</div>
+            <div className="form-group" style={{ marginTop: 14 }}><label className="form-label">{t('Work email')}</label>
               <input className="form-input" type="email" required value={inv.email} onChange={e => setInv({ ...inv, email: e.target.value })} placeholder="name@company.com" /></div>
             <div className="grid-2" style={{ marginTop: 12, gap: 10 }}>
-              <div className="form-group"><label className="form-label">Role</label>
+              <div className="form-group"><label className="form-label">{t('Role')}</label>
                 <select className="form-select" value={inv.role} onChange={e => setInv({ ...inv, role: e.target.value })}>{ROLES.map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}</select></div>
-              <div className="form-group"><label className="form-label">Grade</label>
+              <div className="form-group"><label className="form-label">{t('Grade')}</label>
                 <input className="form-input" value={inv.grade} onChange={e => setInv({ ...inv, grade: e.target.value })} placeholder="E-3" /></div>
             </div>
-            <div className="form-group" style={{ marginTop: 12 }}><label className="form-label">Reports to</label>
+            <div className="form-group" style={{ marginTop: 12 }}><label className="form-label">{t('Reports to')}</label>
               <select className="form-select" value={inv.manager} onChange={e => setInv({ ...inv, manager: e.target.value })}>
                 <option value="">— None —</option>{managers.map(x => <option key={x.id} value={x.id}>{nameOf(x)}</option>)}</select></div>
             <button className="btn btn-primary w-full" style={{ marginTop: 16, justifyContent: 'center' }} disabled={busy === 'invite'}>
               {busy === 'invite' ? <div className="spinner" /> : 'Create invite link'}</button>
             {lastLink && (
               <div className="alert alert-success" style={{ marginTop: 12, flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
-                <div>Invite created. Email isn't wired up yet — send this link yourself:</div>
+                <div>Invite created. An email is queued for them (if email is configured); you can also send this link yourself:</div>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <input className="form-input" readOnly value={lastLink} style={{ fontSize: 12, padding: '6px 8px' }} />
                   <button type="button" className="btn btn-secondary btn-sm" onClick={copy}>{copied ? <Check size={13} /> : <Copy size={13} />}</button>
@@ -145,8 +147,10 @@ export default function Team() {
             )}
           </form>
 
+          <CsvImport onDone={load} />
+
           <div className="card" style={{ padding: 20 }}>
-            <div className="card-title">Pending invites</div>
+            <div className="card-title">{t('Pending invites')}</div>
             {invites.length === 0 ? <p className="text-muted" style={{ marginTop: 8 }}>No pending invites.</p> : (
               <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {invites.map(i => (

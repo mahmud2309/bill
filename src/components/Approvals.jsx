@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { t } from '../i18n'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { Check, X, AlertCircle, Inbox, Clock, Flag, Banknote, UserCheck, Trash2 } from 'lucide-react'
@@ -79,7 +80,7 @@ export default function Approvals() {
     <div className="page"><div className="container">
       <div className="page-header">
         <div>
-          <h1 className="page-title">Approval queue</h1>
+          <h1 className="page-title">{t('Approval queue')}</h1>
           <p className="page-sub">Claims waiting for your decision · manager → finance</p>
         </div>
       </div>
@@ -89,7 +90,7 @@ export default function Approvals() {
         {stats.map(s => (
           <div key={s.label} className="card" style={{ padding: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
             <div className={`icon-tile tone-${s.tone}`}><s.icon size={17} /></div>
-            <div><div className="text-muted" style={{ fontSize: 12 }}>{s.label}</div><div style={{ fontSize: 19, fontWeight: 600, letterSpacing: '-0.01em' }} className="tabular">{loading ? '—' : s.value}</div></div>
+            <div><div className="text-muted" style={{ fontSize: 12 }}>{t(s.label)}</div><div style={{ fontSize: 19, fontWeight: 600, letterSpacing: '-0.01em' }} className="tabular">{loading ? '—' : s.value}</div></div>
           </div>
         ))}
       </div>
@@ -102,18 +103,18 @@ export default function Approvals() {
                 <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
               ))}
             </div>
-            <span className="text-muted" style={{ fontSize: 12 }}>Oldest first</span>
+            <span className="text-muted" style={{ fontSize: 12 }}>{t('Oldest first')}</span>
           </div>
           {loading ? <div style={{ padding: 40, display: 'grid', placeItems: 'center' }}><div className="spinner" /></div> : visible.length === 0 ? (
             <div style={{ padding: 56, textAlign: 'center', borderTop: '1px solid var(--border)' }}>
               <div className="icon-tile tone-emerald" style={{ margin: '0 auto' }}><Check size={18} /></div>
-              <p style={{ fontWeight: 600, marginTop: 12 }}>All caught up</p>
-              <p className="text-muted">Nothing is waiting for your approval.</p>
+              <p style={{ fontWeight: 600, marginTop: 12 }}>{t('All caught up')}</p>
+              <p className="text-muted">{t('Nothing is waiting for your approval.')}</p>
             </div>
           ) : (
             <div style={{ overflowX: 'auto' }}>
-              <table>
-                <thead><tr><th style={{ paddingLeft: 20 }}>Employee</th><th>Trip</th><th>Stage</th><th>Flags</th><th style={{ textAlign: 'right' }}>Amount</th><th style={{ paddingRight: 20 }} /></tr></thead>
+              <table className="queue-table">
+                <thead><tr><th style={{ paddingLeft: 20 }}>{t('Employee')}</th><th>{t('Trip')}</th><th>{t('Stage')}</th><th>{t('Flags')}</th><th style={{ textAlign: 'right' }}>{t('Amount')}</th><th style={{ paddingRight: 20 }} /></tr></thead>
                 <tbody>
                   {visible.map(i => {
                     const c = i.claim || {}; const on = sel?.key === i.key; const fl = flagsOf(c)
@@ -123,12 +124,12 @@ export default function Approvals() {
                           <div style={{ fontWeight: 500 }}>{i.employee?.employee_name || c.employee_name}</div>
                           <div className="text-muted" style={{ fontSize: 12 }}>{i.employee?.department || c.department || '—'}{i.employee?.grade ? ` · ${i.employee.grade}` : ''}</div>
                         </td>
-                        <td style={{ maxWidth: 220 }}>
-                          <div style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.kind === 'request' && <span className="badge badge-info" style={{ marginRight: 6, fontSize: 10 }}>Pre-trip</span>}{c.purpose}</div>
+                        <td style={{ maxWidth: 180 }}>
+                          <div style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.kind === 'request' && <span className="badge badge-info" style={{ marginRight: 6, fontSize: 10 }}>{t('Pre-trip')}</span>}{c.purpose}</div>
                           <div className="text-muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{formatDate(c.claim_date)} · {ago(i.created_at)}</div>
                         </td>
                         <td><ChainDots steps={i.chain || []} /></td>
-                        <td style={{ maxWidth: 200 }}><PolicyFlags flags={fl.slice(0, 1)} compact emptyText="Clean" />{fl.length > 1 && <span className="text-muted" style={{ fontSize: 11 }}> +{fl.length - 1}</span>}</td>
+                        <td style={{ maxWidth: 150 }}><PolicyFlags flags={fl.slice(0, 1)} compact emptyText="Clean" />{fl.length > 1 && <span className="text-muted" style={{ fontSize: 11 }}> +{fl.length - 1}</span>}</td>
                         <td className="tabular" style={{ textAlign: 'right', fontWeight: 500, whiteSpace: 'nowrap' }}>{formatBDT(c.total_amount)}</td>
                         <td style={{ paddingRight: 20, whiteSpace: 'nowrap', textAlign: 'right' }} onClick={e => e.stopPropagation()}>
                           <button className="btn btn-sm btn-success" title="Approve" disabled={!!acting} onClick={() => act(i, 'approve')}>{acting === i.key + 'approve' ? <div className="spinner" style={{ width: 12, height: 12 }} /> : <Check size={13} />}</button>
@@ -159,18 +160,18 @@ export default function Approvals() {
                 ))}
                 <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border)', paddingTop: 8, fontWeight: 600 }}><span>{sel.kind === 'request' ? 'Estimate' : 'Total'}</span><span className="tabular">{formatBDT(sel.claim?.total_amount)}</span></div>
               </div>
-              <div className="form-label" style={{ marginTop: 16, textTransform: 'uppercase', fontSize: 11, color: 'var(--text-muted)', letterSpacing: '.06em' }}>Approval chain</div>
+              <div className="form-label" style={{ marginTop: 16, textTransform: 'uppercase', fontSize: 11, color: 'var(--text-muted)', letterSpacing: '.06em' }}>{t('Approval chain')}</div>
               <div style={{ marginTop: 8 }}><ApprovalChain steps={sel.chain || []} submittedAt={sel.claim?.created_at} compact /></div>
               <textarea className="form-textarea" style={{ marginTop: 14, minHeight: 64 }} placeholder="Comment (required to reject)" value={comment} onChange={e => setComment(e.target.value)} />
               <div className="grid-2" style={{ marginTop: 10, gap: 8 }}>
-                <button className="btn btn-danger" style={{ justifyContent: 'center' }} disabled={!!acting} onClick={() => act(sel, 'reject')}><X size={14} />Reject</button>
-                <button className="btn btn-primary" style={{ justifyContent: 'center' }} disabled={!!acting} onClick={() => act(sel, 'approve')}><Check size={14} />Approve</button>
+                <button className="btn btn-danger" style={{ justifyContent: 'center' }} disabled={!!acting} onClick={() => act(sel, 'reject')}><X size={14} />{t('Reject')}</button>
+                <button className="btn btn-primary" style={{ justifyContent: 'center' }} disabled={!!acting} onClick={() => act(sel, 'approve')}><Check size={14} />{t('Approve')}</button>
               </div>
             </div>
           )}
 
           <form className="card" style={{ padding: 20 }} onSubmit={addDelegation}>
-            <div className="card-title" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><UserCheck size={16} color="var(--primary)" />Delegate while away</div>
+            <div className="card-title" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><UserCheck size={16} color="var(--primary)" />{t('Delegate while away')}</div>
             <p className="text-muted" style={{ fontSize: 12.5, marginTop: 4 }}>Someone else can approve on your behalf until the end date.</p>
             <div className="grid-2" style={{ gap: 8, marginTop: 12 }}>
               <select className="form-select" required value={dl.delegate} onChange={e => setDl({ ...dl, delegate: e.target.value })}>
@@ -179,7 +180,7 @@ export default function Approvals() {
               </select>
               <input className="form-input" type="date" required min={new Date().toISOString().slice(0, 10)} value={dl.ends} onChange={e => setDl({ ...dl, ends: e.target.value })} />
             </div>
-            <button className="btn btn-secondary w-full" style={{ marginTop: 10, justifyContent: 'center' }}>Add delegation</button>
+            <button className="btn btn-secondary w-full" style={{ marginTop: 10, justifyContent: 'center' }}>{t('Add delegation')}</button>
             {delegations.length > 0 && (
               <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {delegations.map(d => (

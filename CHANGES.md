@@ -135,3 +135,76 @@ All of the above was tested on local Postgres 17 with auth and storage stubs:
 2. `npm install` (adds `tesseract.js`).
 3. Optional: set a `per_km_rate` in **Policies** so mileage has a cap and a default rate.
 4. OCR downloads its English language data (~10 MB) from the jsDelivr CDN the first time someone uses it. If you use a Content-Security-Policy, allow `cdn.jsdelivr.net`.
+
+---
+
+# Phase 3: analytics, exports, Bangla/English, PWA, audit log, CSV import, email notifications
+
+Still no online payments.
+
+## Database (run in order in the Supabase SQL Editor)
+- `010_budgets_analytics.sql`
+  - `budgets` table: monthly amounts for the whole org, a department or a project. Only finance/admin can read or write it.
+  - New `claims.project` column.
+  - `spend_analytics(from, to)` RPC (finance/admin) returns: total vs previous period, budget, flagged count, monthly actual vs budget, department and project budget vs actual, category split (transport / hotel / meals / mileage / other), top travellers. Rejected claims are excluded.
+- `011_audit_log.sql`
+  - `audit_log` table plus an `audit_row()` trigger on claims, claim_approvals, profiles, organizations, travel_policies, org_invites, approval_delegations, travel_requests, cash_advances, claim_receipts and budgets.
+  - Only changed columns are stored; invite tokens and OCR text are left out.
+  - Admins of the org can read it. Nobody can write to it directly.
+- `012_locale_import.sql`
+  - `profiles.locale` (`en` / `bn`).
+  - `bulk_invite(rows)` (admin) creates invites from CSV rows. Each row is checked on its own: email, role, already a member, already invited, manager must already be a member.
+- `013_notifications.sql`
+  - `notification_outbox` table, filled by triggers: an approval step becoming pending (claim or travel request) → approvers; claim approved / rejected / paid → employee; request approved / rejected → employee; new invite → invitee.
+  - `queue_approval_reminders()` adds one reminder per waiting step every 24h, using `pending_approval_reminders`.
+  - `organizations.notifications_enabled` (default on).
+
+Tested on local Postgres 17:
+- the analytics numbers, and employees blocked from analytics and budgets
+- audit rows written on every key table, readable by admins only, no direct writes
+- locale constraint
+- CSV import: good rows invited, bad rows reported one by one
+- outbox rows for each event, including invites
+- reminders queued once, not again within 24h
+- a full re-run of 001–013
+
+## Edge Function: `supabase/functions/send-notifications`
+- Sends queued outbox rows and queues the 24h reminders on every run.
+- The email provider can be swapped: **Resend** is built in, and a `Provider` interface is there for SES, SendGrid or SMTP.
+- **It needs an API key.** Without `RESEND_API_KEY`, nothing is sent and everything stays queued until the key is added.
+- Type-checked with `deno check`. It has not been run against a live project.
+
+## App
+- **Analytics** (`/analytics`, finance/admin), laid out like mockup 05:
+  - KPI cards (total spend vs last period, budget used, average cost per claim, policy breaches)
+  - monthly spend vs budget line chart
+  - department budget vs actual bars, with an over-budget warning
+  - category donut, top travellers, spend by project
+  - **budgets table** to add or delete monthly budgets
+  - 1M / 3M / 6M / FY (July–June) periods
+- **Exports:** Excel (.xlsx, several sheets: summary, monthly, departments, projects, categories, travellers, claims) and CSV (UTF-8 with BOM so Bangla opens correctly in Excel) on Analytics, All claims and My claims. Cells are protected against formula injection.
+- **Bangla / English** toggle in the top bar and on the login page.
+  - Saved per user (`profiles.locale`) and in the browser.
+  - Bangla uses the Hind Siliguri font.
+  - Covers navigation, page titles, table headers, buttons, statuses, form labels and the new pages.
+- **PWA:**
+  - manifest with icons, shortcuts and theme colour
+  - service worker: offline app shell and cached build assets; API calls are never cached
+  - "Install app" button
+  - Chrome reports no installability errors
+  - on mobile: bottom tab bar, sticky top bar, 2-column KPI cards, larger touch targets
+- **Approve button no longer cut off:** the action column in the Approvals list stays pinned on the right.
+- **Audit log** (`/audit`, admin): filter by table or email, page through, export CSV.
+- **Team → Import CSV:** preview, invite everyone, per-row results, download a template and the invite links.
+- **Edit claim** can now change km / rate, the travel request, the cash advance and receipts (owners can upload or remove receipts; admins see them).
+
+## Manual steps for Phase 3
+1. Run `010`, `011`, `012`, `013` in order.
+2. `npm install` (adds `xlsx`).
+3. Email:
+   1. Create a Resend account, verify your sending domain and create an API key.
+   2. `supabase functions deploy send-notifications --no-verify-jwt`
+   3. `supabase secrets set RESEND_API_KEY=... EMAIL_FROM="BillFlow <billing@yourdomain.com>" SITE_URL=https://your-app-url CRON_SECRET=<random>`
+   4. Schedule the function every 10–15 minutes (Dashboard → Edge Functions → Schedule, or pg_cron + pg_net) with the header `Authorization: Bearer <CRON_SECRET>`.
+   5. Until this is done, emails simply wait in `notification_outbox`.
+4. To install the app, serve it over HTTPS (any normal host such as Vercel or Netlify). Updating `VERSION` in `public/sw.js` forces clients to refresh their cache.

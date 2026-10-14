@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { t } from '../i18n'
 import { formatBDT } from '../utils/format'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -465,7 +466,7 @@ export default function CreateClaim() {
                 <div className="glass claim-top-controls" style={{ padding: '8px 12px' }}>
                   <div style={{ flex: 1, width: '100%', position: 'relative' }}>
                     <label style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 4, marginBottom: 2 }}>
-                      <MapPin size={11} color="var(--primary)" /> Purpose of Visit <span style={{ color: 'var(--danger)' }}>*</span>
+                      <MapPin size={11} color="var(--primary)" /> {t('Purpose of Visit')} <span style={{ color: 'var(--danger)' }}>*</span>
                     </label>
                     <input
                       className="form-input-compact"
@@ -478,7 +479,7 @@ export default function CreateClaim() {
 
                   <div style={{ width: 140 }}>
                     <label style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 4, marginBottom: 2 }}>
-                      <Calendar size={11} color="var(--primary)" /> Claim Date
+                      <Calendar size={11} color="var(--primary)" /> {t('Claim Date')}
                     </label>
                     <input
                       type="date"
@@ -505,7 +506,7 @@ export default function CreateClaim() {
                       title="Toggle AI prompt box"
                     >
                       <Sparkles size={12} color="var(--accent)" />
-                      <span style={{ fontSize: '0.74rem' }}>AI Autofill</span>
+                      <span style={{ fontSize: '0.74rem' }}>{t('AI Autofill')}</span>
                     </button>
                   </div>
                 </div>
@@ -575,7 +576,7 @@ export default function CreateClaim() {
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6, flexShrink: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <MapPin size={13} color="var(--accent)" />
-                      <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>Trip Itinerary</span>
+                      <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>{t('Trip Itinerary')}</span>
                       <span className="badge badge-default" style={{ fontSize: '0.65rem', padding: '1px 6px' }}>
                         {rows.length} {rows.length === 1 ? 'leg' : 'legs'}
                       </span>
@@ -601,14 +602,14 @@ export default function CreateClaim() {
                     <table>
                       <thead>
                         <tr>
-                          <th style={{ width: 110 }}>Date</th>
+                          <th style={{ width: 110 }}>{t('Date')}</th>
                           <th style={{ minWidth: 110 }}>From Location</th>
-                          <th style={{ width: 80 }}>Time From</th>
-                          <th style={{ minWidth: 110 }}>To Location</th>
-                          <th style={{ width: 80 }}>Time To</th>
-                          <th style={{ width: 110 }}>Transport</th>
-                          <th style={{ width: 90 }}>Amount (Tk)</th>
-                          <th style={{ minWidth: 110 }}>Remark</th>
+                          <th style={{ width: 80 }}>{t('Time From')}</th>
+                          <th style={{ minWidth: 110 }}>{t('To Location')}</th>
+                          <th style={{ width: 80 }}>{t('Time To')}</th>
+                          <th style={{ width: 110 }}>{t('Transport')}</th>
+                          <th style={{ width: 90 }}>{t('Amount (Tk)')}</th>
+                          <th style={{ minWidth: 110 }}>{t('Remark')}</th>
                           <th style={{ width: 32, textAlign: 'center' }}></th>
                         </tr>
                       </thead>
@@ -778,7 +779,7 @@ export default function CreateClaim() {
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                       <Utensils size={12} color="var(--warning)" />
-                      <span style={{ fontSize: '0.74rem', fontWeight: 700 }}>Daily Meals</span>
+                      <span style={{ fontSize: '0.74rem', fontWeight: 700 }}>{t('Daily Meals')}</span>
                     </div>
                     <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--warning)' }}>
                       {formatBDT(mealTotal, 2)}
@@ -861,7 +862,7 @@ export default function CreateClaim() {
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                       <Receipt size={12} color="var(--primary)" />
-                      <span style={{ fontSize: '0.74rem', fontWeight: 700 }}>Extra Costs</span>
+                      <span style={{ fontSize: '0.74rem', fontWeight: 700 }}>{t('Extra Costs')}</span>
                       {extrasCount > 0 && (
                         <span style={{ fontSize: '0.65rem', padding: '0 5px', borderRadius: 8, background: 'rgba(99,102,241,0.15)', color: 'var(--primary)', fontWeight: 600 }}>
                           {extrasCount}
@@ -946,7 +947,7 @@ export default function CreateClaim() {
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 6 }}>
                     <CreditCard size={12} color="var(--success)" />
-                    <span style={{ fontSize: '0.74rem', fontWeight: 700 }}>Settlement</span>
+                    <span style={{ fontSize: '0.74rem', fontWeight: 700 }}>{t('Settlement')}</span>
                   </div>
 
                   <div style={{ marginBottom: 6 }}>
@@ -998,7 +999,7 @@ export default function CreateClaim() {
                     disabled={!form.purpose.trim()}
                     style={{ width: '100%', height: 36, justifyContent: 'center', gap: 5, fontSize: '0.82rem', fontWeight: 700 }}
                   >
-                    Review & Submit <ChevronRight size={14} />
+                    {t('Review & Submit')} <ChevronRight size={14} />
                   </button>
                 </div>
 
@@ -1043,7 +1044,7 @@ export default function CreateClaim() {
                   className={`claim-mobile-tab-btn ${mobileTab === 'settlement' ? 'active' : ''}`}
                   onClick={() => setMobileTab('settlement')}
                 >
-                  <CreditCard size={12} /> Settlement
+                  <CreditCard size={12} /> {t('Settlement')}
                 </button>
               </div>
 
@@ -1057,7 +1058,7 @@ export default function CreateClaim() {
                     <div className="glass" style={{ padding: 10, borderRadius: 'var(--radius)' }}>
                       <div style={{ marginBottom: 8 }}>
                         <label style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 4, marginBottom: 3 }}>
-                          <MapPin size={11} color="var(--primary)" /> Purpose of Visit <span style={{ color: 'var(--danger)' }}>*</span>
+                          <MapPin size={11} color="var(--primary)" /> {t('Purpose of Visit')} <span style={{ color: 'var(--danger)' }}>*</span>
                         </label>
                         <input
                           className="form-input-compact"
@@ -1071,7 +1072,7 @@ export default function CreateClaim() {
                       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                         <div style={{ flex: 1 }}>
                           <label style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 4, marginBottom: 2 }}>
-                            <Calendar size={11} color="var(--primary)" /> Claim Date
+                            <Calendar size={11} color="var(--primary)" /> {t('Claim Date')}
                           </label>
                           <input
                             type="date"
@@ -1096,7 +1097,7 @@ export default function CreateClaim() {
                           }}
                         >
                           <Sparkles size={12} color="var(--accent)" />
-                          <span style={{ fontSize: '0.74rem' }}>AI Autofill</span>
+                          <span style={{ fontSize: '0.74rem' }}>{t('AI Autofill')}</span>
                         </button>
                       </div>
 
@@ -1224,7 +1225,7 @@ export default function CreateClaim() {
                           <input
                             list="transport-opts"
                             className="form-input-compact"
-                            placeholder="Transport"
+                            placeholder={t('Transport')}
                             style={{ height: 28, fontSize: '0.74rem' }}
                             value={r.transport}
                             onChange={e => updRow(r.id, 'transport', e.target.value)}
@@ -1497,7 +1498,7 @@ export default function CreateClaim() {
               <div className="claim-mobile-bottom-bar">
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                   <span style={{ fontSize: '0.6rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Net Due
+                    {t('Net Due')}
                   </span>
                   <span style={{ fontSize: '0.92rem', fontWeight: 600, color: due < 0 ? 'var(--danger)' : 'var(--accent)' }}>
                     {formatBDT(due, 2)}
@@ -1552,7 +1553,7 @@ export default function CreateClaim() {
                         onClick={() => setStep(2)}
                         style={{ height: 34, padding: '0 16px', fontSize: '0.78rem', gap: 5, fontWeight: 700 }}
                       >
-                        Review & Submit <ChevronRight size={14} />
+                        {t('Review & Submit')} <ChevronRight size={14} />
                       </button>
                     </>
                   )}
@@ -1594,7 +1595,7 @@ export default function CreateClaim() {
                   marginBottom: 8
                 }}>
                   <div>
-                    <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Employee</div>
+                    <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Employee')}</div>
                     <div style={{ fontSize: '0.8rem', fontWeight: 600 }}>{form.employeeName}</div>
                   </div>
                   <div>
@@ -1602,11 +1603,11 @@ export default function CreateClaim() {
                     <div style={{ fontSize: '0.8rem', fontWeight: 600 }}>{form.employeeId} ({form.department})</div>
                   </div>
                   <div>
-                    <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Claim Date</div>
+                    <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Claim Date')}</div>
                     <div style={{ fontSize: '0.8rem', fontWeight: 600 }}>{form.claimDate}</div>
                   </div>
                   <div>
-                    <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Purpose</div>
+                    <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Purpose')}</div>
                     <div style={{ fontSize: '0.8rem', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={form.purpose}>
                       {form.purpose}
                     </div>
@@ -1628,12 +1629,12 @@ export default function CreateClaim() {
                   <table>
                     <thead>
                       <tr>
-                        <th style={{ width: 90 }}>Date</th>
+                        <th style={{ width: 90 }}>{t('Date')}</th>
                         <th>Route (From → To)</th>
-                        <th style={{ width: 100 }}>Time</th>
-                        <th style={{ width: 100 }}>Transport</th>
-                        <th style={{ width: 90 }}>Amount</th>
-                        <th>Remark</th>
+                        <th style={{ width: 100 }}>{t('Time')}</th>
+                        <th style={{ width: 100 }}>{t('Transport')}</th>
+                        <th style={{ width: 90 }}>{t('Amount')}</th>
+                        <th>{t('Remark')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1684,7 +1685,7 @@ export default function CreateClaim() {
                   <div style={{ marginTop: 6, padding: '6px 10px', borderRadius: 'var(--radius-sm)', background: 'rgba(59,130,246,0.04)', border: '1px solid rgba(59,130,246,0.2)', flexShrink: 0 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                       <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <Receipt size={11} /> Extra Costs
+                        <Receipt size={11} /> {t('Extra Costs')}
                       </span>
                       <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--primary)' }}>
                         {formatBDT(extraTotal, 2)}
@@ -1724,17 +1725,17 @@ export default function CreateClaim() {
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>
                     <div style={{ padding: '8px 10px', background: 'rgba(6,182,212,0.08)', border: '1px solid rgba(6,182,212,0.25)', borderRadius: 'var(--radius-sm)' }}>
-                      <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total Claim Bill</div>
+                      <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Total Claim Bill')}</div>
                       <div style={{ fontSize: '1.15rem', fontWeight: 600, color: 'var(--text-primary)' }}>{formatBDT(totalBill, 2)}</div>
                     </div>
 
                     <div style={{ padding: '8px 10px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 'var(--radius-sm)' }}>
-                      <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Advance Received</div>
+                      <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Advance Received')}</div>
                       <div style={{ fontSize: '1.15rem', fontWeight: 600, color: 'var(--danger)' }}>{formatBDT(advanceAmt, 2)}</div>
                     </div>
 
                     <div style={{ padding: '10px 10px', background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.3)', borderRadius: 'var(--radius-sm)' }}>
-                      <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Net Payable Due</div>
+                      <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Net Payable Due')}</div>
                       <div style={{ fontSize: '1.25rem', fontWeight: 600, color: due < 0 ? 'var(--danger)' : 'var(--primary)' }}>
                         {formatBDT(due, 2)}
                       </div>
@@ -1762,7 +1763,7 @@ export default function CreateClaim() {
                       onClick={() => setStep(1)}
                       style={{ flex: 1, height: 34, justifyContent: 'center', gap: 3, fontSize: '0.78rem' }}
                     >
-                      <ChevronLeft size={14} /> Edit
+                      <ChevronLeft size={14} /> {t('Edit')}
                     </button>
                     <button
                       type="button"
@@ -1845,7 +1846,7 @@ export default function CreateClaim() {
                     {extrasCount > 0 && (
                       <div style={{ borderTop: activeMealsCount > 0 ? '1px dashed var(--border)' : 'none', paddingTop: activeMealsCount > 0 ? 6 : 0 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', fontWeight: 700, color: 'var(--primary)', marginBottom: 4 }}>
-                          <span>Extra Costs</span>
+                          <span>{t('Extra Costs')}</span>
                           <span>{formatBDT(extraTotal, 2)}</span>
                         </div>
                         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -1893,7 +1894,7 @@ export default function CreateClaim() {
                   onClick={() => setStep(1)}
                   style={{ height: 36, padding: '0 10px', fontSize: '0.76rem', gap: 3 }}
                 >
-                  <ChevronLeft size={13} /> Edit
+                  <ChevronLeft size={13} /> {t('Edit')}
                 </button>
 
                 <button

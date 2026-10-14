@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { t } from '../i18n'
 import { formatBDT } from '../utils/format'
 import { motion } from 'framer-motion'
 import { NavLink } from 'react-router-dom'
@@ -11,6 +12,8 @@ import {
 } from 'lucide-react'
 import EditClaimModal from './EditClaimModal'
 import HistoryDrawer from './HistoryDrawer'
+import { exportCSV, exportXLSX, CLAIM_COLUMNS } from '../utils/exportData'
+import { FileSpreadsheet } from 'lucide-react'
 
 const STATUS = {
   pending:  { label: 'Pending',  cls: 'badge-warning' },
@@ -154,7 +157,7 @@ export default function AdminDashboard() {
         {/* Header */}
         <div className="flex items-center justify-between" style={{ marginBottom: 32 }}>
           <div>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: 600, letterSpacing: '-0.03em' }}>All claims</h1>
+            <h1 style={{ fontSize: '1.75rem', fontWeight: 600, letterSpacing: '-0.03em' }}>{t('All claims')}</h1>
             <p className="text-muted text-sm" style={{ marginTop: 4 }}>Every claim in your organization · approve the current step or mark approved claims as paid</p>
           </div>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -169,11 +172,13 @@ export default function AdminDashboard() {
                 Deleted
               </button>
             </div>
+            <button className="btn btn-secondary btn-sm" onClick={() => exportCSV(filtered, CLAIM_COLUMNS, 'billflow-claims')} title={t('Export CSV')}>CSV</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => exportXLSX([{ name: 'Claims', rows: filtered, columns: CLAIM_COLUMNS }], 'billflow-claims')} title={t('Export Excel')}><FileSpreadsheet size={13} />Excel</button>
             <button className="btn btn-secondary btn-sm" onClick={load} disabled={loading}>
-              <RefreshCw size={13} /> Refresh
+              <RefreshCw size={13} /> {t('Refresh')}
             </button>
             <NavLink to="/dashboard" className="btn btn-primary btn-sm">
-              Dashboard
+              {t('Dashboard')}
             </NavLink>
           </div>
         </div>
@@ -208,10 +213,10 @@ export default function AdminDashboard() {
                   value={search} onChange={e => setSearch(e.target.value)} />
               </div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {TABS.map(t => (
-                  <button key={t} className={`btn btn-sm ${tab === t ? 'btn-primary' : 'btn-secondary'}`}
-                    onClick={() => setTab(t)} style={{ textTransform: 'capitalize' }}>
-                    {t}
+                {TABS.map(tb => (
+                  <button key={tb} className={`btn btn-sm ${tab === tb ? 'btn-primary' : 'btn-secondary'}`}
+                    onClick={() => setTab(tb)} style={{ textTransform: 'capitalize' }}>
+                    {t(tb[0].toUpperCase() + tb.slice(1))}
                   </button>
                 ))}
               </div>
@@ -226,7 +231,7 @@ export default function AdminDashboard() {
               ) : filtered.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '60px 20px' }}>
                   <CheckCircle size={44} color="var(--text-muted)" style={{ margin: '0 auto 14px', display: 'block' }} />
-                  <p style={{ fontWeight: 500 }}>No claims found</p>
+                  <p style={{ fontWeight: 500 }}>{t('No claims found')}</p>
                   <p className="text-muted text-sm" style={{ marginTop: 4 }}>
                     {tab !== 'all' || search ? 'Try changing filters.' : 'No claims have been submitted yet.'}
                   </p>
@@ -236,14 +241,14 @@ export default function AdminDashboard() {
                   <table>
                     <thead>
                       <tr>
-                        <th>Date</th>
-                        <th>Employee</th>
-                        <th>Purpose</th>
-                        <th>Total Bill</th>
-                        <th>Advance</th>
-                        <th>Due</th>
-                        <th>Status</th>
-                        <th>Actions</th>
+                        <th>{t('Date')}</th>
+                        <th>{t('Employee')}</th>
+                        <th>{t('Purpose')}</th>
+                        <th>{t('Total Bill')}</th>
+                        <th>{t('Advance')}</th>
+                        <th>{t('Due')}</th>
+                        <th>{t('Status')}</th>
+                        <th>{t('Actions')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -273,7 +278,7 @@ export default function AdminDashboard() {
                             </td>
                             <td>
                               <span className={`badge ${STATUS[c.status]?.cls || 'badge-default'}`}>
-                                {STATUS[c.status]?.label || c.status}
+                                {t(STATUS[c.status]?.label || c.status)}
                               </span>
                             </td>
                             <td>
@@ -355,12 +360,12 @@ export default function AdminDashboard() {
                 <table>
                   <thead>
                     <tr>
-                      <th>Email</th>
-                      <th>Role</th>
+                      <th>{t('Email')}</th>
+                      <th>{t('Role')}</th>
                       <th>Employee Name</th>
-                      <th>Staff ID</th>
-                      <th>Designation</th>
-                      <th>Department</th>
+                      <th>{t('Staff ID')}</th>
+                      <th>{t('Designation')}</th>
+                      <th>{t('Department')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -414,13 +419,13 @@ export default function AdminDashboard() {
                     <tr>
                       <th>Date Deleted</th>
                       <th>Deleted By</th>
-                      <th>Employee</th>
-                      <th>Purpose</th>
-                      <th>Total Bill</th>
-                      <th>Advance</th>
-                      <th>Due</th>
+                      <th>{t('Employee')}</th>
+                      <th>{t('Purpose')}</th>
+                      <th>{t('Total Bill')}</th>
+                      <th>{t('Advance')}</th>
+                      <th>{t('Due')}</th>
                       <th>Original Status</th>
-                      <th>Actions</th>
+                      <th>{t('Actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -449,7 +454,7 @@ export default function AdminDashboard() {
                           </td>
                           <td>
                             <span className={`badge ${STATUS[c.status]?.cls || 'badge-default'}`}>
-                              {STATUS[c.status]?.label || c.status}
+                              {t(STATUS[c.status]?.label || c.status)}
                             </span>
                           </td>
                           <td>

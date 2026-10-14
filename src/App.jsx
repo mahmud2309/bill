@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, NavLink, useNavigate, useLocation } from 'react-router-dom'
+import { t, getLang, setLang, onLangChange } from './i18n'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import AdminRoute from './components/AdminRoute'
@@ -15,10 +16,14 @@ import Approvals from './components/Approvals'
 import TravelRequests from './components/TravelRequests'
 import Advances from './components/Advances'
 import Settings from './components/Settings'
+import Analytics from './components/Analytics'
+import AuditLog from './components/AuditLog'
+import LangToggle from './components/LangToggle'
+import InstallButton from './components/InstallButton'
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { ROLE_LABELS } from './utils/roles'
-import { LayoutDashboard, PlusCircle, History, LogOut, ShieldCheck, User, CheckSquare, Users, FileStack, Plane, Wallet, Settings as SettingsIcon } from 'lucide-react'
+import { LayoutDashboard, PlusCircle, History, LogOut, ShieldCheck, User, CheckSquare, Users, FileStack, Plane, Wallet, Settings as SettingsIcon, BarChart3, ScrollText } from 'lucide-react'
 
 const TITLES = {
   '/dashboard': 'Dashboard',
@@ -32,6 +37,8 @@ const TITLES = {
   '/requests': 'Travel requests',
   '/advances': 'Cash advances',
   '/settings': 'Settings',
+  '/analytics': 'Analytics',
+  '/audit': 'Audit log',
 }
 
 function Sidebar() {
@@ -72,21 +79,23 @@ function Sidebar() {
       )}
 
       <nav className="sb-nav">
-        <NavLink to="/dashboard" className={link}><LayoutDashboard size={16} /><span>Dashboard</span></NavLink>
-        <NavLink to="/create" className={link}><PlusCircle size={16} /><span>New claim</span></NavLink>
-        <NavLink to="/history" className={link}><History size={16} /><span>My claims</span></NavLink>
-        <NavLink to="/requests" className={link}><Plane size={16} /><span>Travel requests</span></NavLink>
-        <NavLink to="/advances" className={link}><Wallet size={16} /><span>{isFinance ? 'Cash advances' : 'My advances'}</span></NavLink>
+        <NavLink to="/dashboard" className={link}><LayoutDashboard size={16} /><span>{t('Dashboard')}</span></NavLink>
+        <NavLink to="/create" className={link}><PlusCircle size={16} /><span>{t('New claim')}</span></NavLink>
+        <NavLink to="/history" className={link}><History size={16} /><span>{t('My claims')}</span></NavLink>
+        <NavLink to="/requests" className={link}><Plane size={16} /><span>{t('Travel requests')}</span></NavLink>
+        <NavLink to="/advances" className={link}><Wallet size={16} /><span>{t(isFinance ? 'Cash advances' : 'My advances')}</span></NavLink>
         {canApprove && (
-          <NavLink to="/approvals" className={link}><CheckSquare size={16} /><span>Approvals</span>{queueCount > 0 && <em className="sb-count" style={{ fontStyle: 'normal' }}>{queueCount}</em>}</NavLink>
+          <NavLink to="/approvals" className={link}><CheckSquare size={16} /><span>{t('Approvals')}</span>{queueCount > 0 && <em className="sb-count" style={{ fontStyle: 'normal' }}>{queueCount}</em>}</NavLink>
         )}
-        {isFinance && <NavLink to="/admin" className={link}><FileStack size={16} /><span>All claims</span></NavLink>}
-        {(isAdmin || isFinance) && <div className="sb-section">Workspace</div>}
-        {isAdmin && <NavLink to="/team" className={link}><Users size={16} /><span>Team</span></NavLink>}
-        {isFinance && <NavLink to="/policies" className={link}><ShieldCheck size={16} /><span>Policies</span></NavLink>}
-        {isAdmin && <NavLink to="/settings" className={link}><SettingsIcon size={16} /><span>Settings</span></NavLink>}
-        <div className="sb-section">Account</div>
-        <NavLink to="/profile" className={link}><User size={16} /><span>Profile</span></NavLink>
+        {isFinance && <NavLink to="/admin" className={link}><FileStack size={16} /><span>{t('All claims')}</span></NavLink>}
+        {isFinance && <NavLink to="/analytics" className={link}><BarChart3 size={16} /><span>{t('Analytics')}</span></NavLink>}
+        {(isAdmin || isFinance) && <div className="sb-section">{t('Workspace')}</div>}
+        {isAdmin && <NavLink to="/team" className={link}><Users size={16} /><span>{t('Team')}</span></NavLink>}
+        {isFinance && <NavLink to="/policies" className={link}><ShieldCheck size={16} /><span>{t('Policies')}</span></NavLink>}
+        {isAdmin && <NavLink to="/settings" className={link}><SettingsIcon size={16} /><span>{t('Settings')}</span></NavLink>}
+        {isAdmin && <NavLink to="/audit" className={link}><ScrollText size={16} /><span>{t('Audit log')}</span></NavLink>}
+        <div className="sb-section">{t('Account')}</div>
+        <NavLink to="/profile" className={link}><User size={16} /><span>{t('Profile')}</span></NavLink>
       </nav>
 
       <div className="sb-user">
@@ -121,6 +130,8 @@ function AppLayout() {
       <Route path="/requests"  element={<ProtectedRoute><TravelRequests /></ProtectedRoute>} />
       <Route path="/advances"  element={<ProtectedRoute><Advances /></ProtectedRoute>} />
       <Route path="/settings"  element={<ProtectedRoute roles={['admin']}><Settings /></ProtectedRoute>} />
+      <Route path="/analytics" element={<ProtectedRoute roles={['finance', 'admin']}><Analytics /></ProtectedRoute>} />
+      <Route path="/audit"     element={<ProtectedRoute roles={['admin']}><AuditLog /></ProtectedRoute>} />
       <Route path="/"          element={<Navigate to="/dashboard" replace />} />
     </Routes>
   )
@@ -134,7 +145,10 @@ function AppLayout() {
         <header className="topbar">
           <span className="topbar-crumb">BillFlow</span>
           <span style={{ color: 'var(--border-strong)' }}>/</span>
-          <span className="topbar-title">{TITLES[pathname] || ''}</span>
+          <span className="topbar-title">{TITLES[pathname] ? t(TITLES[pathname]) : ''}</span>
+          <span style={{ flex: 1 }} />
+          <InstallButton />
+          <LangToggle />
         </header>
         {routes}
       </main>
@@ -142,11 +156,21 @@ function AppLayout() {
   )
 }
 
+// Applies the user's saved language once the profile is loaded
+function LocaleSync() {
+  const { profile } = useAuth()
+  useEffect(() => { if (profile?.locale && profile.locale !== getLang()) setLang(profile.locale) }, [profile?.locale])
+  return null
+}
+
 export default function App() {
+  const [lang, setL] = useState(getLang())
+  useEffect(() => { document.documentElement.lang = lang; return onLangChange(setL) }, [])
   return (
     <AuthProvider>
+      <LocaleSync />
       <Router>
-        <AppLayout />
+        <AppLayout key={lang} />
       </Router>
     </AuthProvider>
   )

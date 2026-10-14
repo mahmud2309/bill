@@ -1077,3 +1077,34 @@ tr:hover td { background: #FAFAFB; }
 @media (max-width: 640px)  { .claim-extras { grid-template-columns: 1fr !important; } }
 td .flag { display: inline-block; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
 td .flag svg { vertical-align: -2px; margin-right: 3px; }
+
+/* Phase 3 */
+:lang(bn) body, :lang(bn) button, :lang(bn) input, :lang(bn) select, :lang(bn) textarea { font-family: 'Hind Siliguri', 'Inter', sans-serif; }
+.lang-toggle { border: 1px solid var(--border); border-radius: 8px; padding: 2px; background: #fff; }
+.lang-toggle button { padding: 3px 9px; }
+.topbar { gap: 8px; }
+/* Approvals: keep the action column visible */
+.queue-table td .flag { max-width: 140px; }
+.queue-table th:last-child, .queue-table td:last-child { position: sticky; right: 0; background: var(--surface, #fff); box-shadow: -8px 0 8px -8px rgba(15,23,42,.12); }
+.queue-table tr[style*="primary-50"] td:last-child { background: var(--primary-50); }
+@media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; } }
+@media (max-width: 560px)  { .kpi-grid { gap: 10px !important; } .kpi-grid .card { padding: 14px !important; } .kpi-grid .tabular { font-size: 20px !important; } }
+/* Mobile: thumb-friendly bottom tab bar, compact top bar with language + install */
+@media (max-width: 900px) {
+  .topbar { display: flex; position: sticky; top: 0; z-index: 40; padding: 8px 14px; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); }
+  .topbar-crumb, .topbar-crumb + span { display: none; }
+  .sidebar { position: static; padding: 8px 12px; padding-top: calc(8px + env(safe-area-inset-top)); }
+  .sb-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; background: #fff; border-top: 1px solid var(--border);
+            padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .sb-nav::-webkit-scrollbar { display: none; }
+  .sb-nav .sb-link { flex: 0 0 auto; min-width: 64px; flex-direction: column; gap: 2px; padding: 6px 4px; font-size: 10.5px; justify-content: center; }
+  .sb-nav .sb-link span { display: block; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app-main { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+  .btn, .form-input, .form-select { min-height: 38px; }
+  table { font-size: 13px; }
+}
+@media (max-width: 900px) {
+  .sidebar { justify-content: space-between; }
+  .page-header { flex-direction: column; align-items: flex-start !important; gap: 12px; }
+  .page-title { font-size: 22px; }
+}

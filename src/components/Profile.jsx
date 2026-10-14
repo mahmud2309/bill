@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { t } from '../i18n'
 import { motion } from 'framer-motion'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
@@ -199,7 +200,7 @@ export default function Profile() {
                 />
               </div>
               <div className="form-group">
-                <label className="form-label">Staff ID</label>
+                <label className="form-label">{t('Staff ID')}</label>
                 <input 
                   className="form-input" 
                   placeholder="N/A"
@@ -211,7 +212,7 @@ export default function Profile() {
 
             <div className="grid-2" style={{ marginBottom: 24 }}>
               <div className="form-group">
-                <label className="form-label">Designation</label>
+                <label className="form-label">{t('Designation')}</label>
                 <input 
                   className="form-input" 
                   placeholder="Tester"
@@ -220,7 +221,7 @@ export default function Profile() {
                 />
               </div>
               <div className="form-group">
-                <label className="form-label">Department</label>
+                <label className="form-label">{t('Department')}</label>
                 <input 
                   className="form-input" 
                   placeholder="QA"
