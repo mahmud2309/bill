@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Travel Allowance — MM IT Soft Ltd</title>
+<style>
+  :root{
+    --brand:#00478f;
+    --brand-fg:#ffffff;
+    --accent:#f97316;
+    --bg:#f5f8fc;
+    --card:#ffffff;
+    --text:#0f172a;
+    --muted:#64748b;
+    --border:#e2e8f0;
+    --stripe:#f1f5f9;
+    --head:#e0ecf9;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:'Segoe UI',Roboto,Arial,sans-serif;
+    background:var(--bg);color:var(--text);padding:32px 16px;
+  }
+  .sheet{
+    max-width:1024px;margin:0 auto;background:var(--card);
+    border:1px solid var(--border);border-radius:10px;overflow:hidden;
+    box-shadow:0 12px 40px -12px rgba(0,71,143,.25);
+  }
+  header{
+    background:var(--brand);color:var(--brand-fg);
+    padding:22px 32px;display:flex;justify-content:space-between;
+    align-items:center;flex-wrap:wrap;gap:16px;
+  }
+  .brand{display:flex;align-items:center;gap:16px}
+  .logo-box{background:#fff;padding:8px 12px;border-radius:6px;box-shadow:0 4px 10px rgba(0,0,0,.15)}
+  .logo-box img{height:54px;display:block}
+  h1{margin:0;font-size:26px;letter-spacing:.5px}
+  .addr{margin:4px 0 0;font-size:13px;opacity:.9}
+  .badge{
+    display:inline-block;background:var(--accent);color:#fff;
+    font-size:11px;font-weight:700;letter-spacing:1.5px;
+    padding:6px 12px;border-radius:4px;text-transform:uppercase;
+  }
+  .date{margin:8px 0 0;font-size:13px;opacity:.9;text-align:right}
+  .info{
+    display:grid;grid-template-columns:repeat(2,1fr);gap:16px 32px;
+    padding:24px 32px;background:var(--stripe);border-bottom:1px solid var(--border);
+  }
+  .info .label{font-size:11px;font-weight:700;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .info .value{font-size:15px;font-weight:600;margin-top:2px}
+  .table-wrap{padding:24px 32px;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{background:var(--brand);color:#fff;text-align:left;padding:10px;font-weight:600;border:1px solid var(--border)}
+  td{padding:10px;border:1px solid var(--border)}
+  tbody tr:nth-child(even){background:var(--stripe)}
+  td.amount{text-align:right;font-weight:600}
+  .summary{padding:0 32px 24px;display:flex;flex-direction:column;align-items:flex-end}
+  .summary-box{width:100%;max-width:340px;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+  .row{display:flex;justify-content:space-between;padding:9px 14px;font-size:14px;border-bottom:1px solid var(--border);color:var(--muted)}
+  .row:last-child{border-bottom:none}
+  .row.hi{background:var(--head);color:var(--text);font-weight:700}
+  .inword{margin:14px 0 0;font-size:14px;align-self:flex-start}
+  .inword span{color:var(--muted);font-style:italic}
+  footer{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:32px;
+    padding:32px;background:var(--stripe);border-top:1px solid var(--border);
+  }
+  .sig{text-align:center}
+  .sig .line{border-bottom:1px solid #475569;height:48px}
+  .sig p{margin:8px 0 0;font-weight:600;font-size:14px}
+  .actions{max-width:1024px;margin:16px auto 0;text-align:center}
+  button{
+    background:var(--brand);color:#fff;border:none;padding:10px 22px;
+    border-radius:6px;font-weight:600;cursor:pointer;font-size:14px;
+  }
+  button:hover{opacity:.9}
+  @media (max-width:640px){
+    .info,footer{grid-template-columns:1fr}
+    header{flex-direction:column;align-items:flex-start}
+    .date{text-align:left}
+  }
+  @media print{
+    body{background:#fff;padding:0}
+    .sheet{box-shadow:none;border:none}
+    .actions{display:none}
+  }
+</style>
+</head>
+<body>
+  <article class="sheet">
+    <header>
+      <div class="brand">
+        <div class="logo-box">
+          <img src="https://mmitsoft.com/wp-content/uploads/2026/04/mmitlogo-e1777293044628.png" alt="MM IT Soft Ltd"/>
+        </div>
+        <div>
+          <h1>MM IT SOFT LTD</h1>
+          <p class="addr">Haque Mansion (5th Floor), 21/1, Zigatala, Dhanmondi, Dhaka-1209</p>
+        </div>
+      </div>
+      <div>
+        <span class="badge">Traveling Allowance</span>
+        <p class="date">Date: 19/04/26</p>
+      </div>
+    </header>
+
+    <section class="info">
+      <div><div class="label">Name of Employee</div><div class="value">H. M. MAHMUD HASAN RAFI</div></div>
+      <div><div class="label">Staff ID</div><div class="value">N/A</div></div>
+      <div><div class="label">Designation</div><div class="value">TASTER</div></div>
+      <div><div class="label">Purpose of Visit</div><div class="value">Steadfast Courier visit</div></div>
+    </section>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th><th>From</th><th>Time</th><th>To</th><th>Time</th>
+            <th>Transport</th><th>Amount (Taka)</th><th>Remark</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>18/04/26</td><td>Home</td><td></td><td>Zigatola</td><td></td><td>Rickshaw</td><td class="amount">40</td><td></td></tr>
+          <tr><td>18/04/26</td><td>Zigatola</td><td></td><td>40 feet</td><td></td><td>Bike</td><td class="amount">90</td><td></td></tr>
+          <tr><td>18/04/26</td><td>40 feet</td><td></td><td>Warehouse</td><td></td><td>Rickshaw</td><td class="amount">100</td><td></td></tr>
+          <tr><td>18/04/26</td><td>Warehouse</td><td></td><td>40 feet</td><td></td><td>Rickshaw</td><td class="amount">100</td><td></td></tr>
+          <tr><td>18/04/26</td><td>40 feet</td><td></td><td>Zigatola</td><td></td><td>Bike</td><td class="amount">90</td><td></td></tr>
+          <tr><td>18/04/26</td><td>Zigatola</td><td></td><td>Home</td><td></td><td>Rickshaw</td><td class="amount">30</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <section class="summary">
+      <div class="summary-box">
+        <div class="row"><span>Dinner</span><span>200 Taka</span></div>
+        <div class="row hi"><span>Total Bill</span><span>650 Taka</span></div>
+        <div class="row"><span>Advance Bill</span><span>500 Taka</span></div>
+        <div class="row hi"><span>Due</span><span>250 Taka</span></div>
+      </div>
+      <p class="inword"><strong>In Word:</strong> <span>Two hundred fifty taka only.</span></p>
+    </section>
+
+    <footer>
+      <div class="sig"><div class="line"></div><p>Prepared By</p></div>
+      <div class="sig"><div class="line"></div><p>Checked By</p></div>
+      <div class="sig"><div class="line"></div><p>Approved By</p></div>
+    </footer>
+  </article>
+
+  <div class="actions">
+    <button onclick="window.print()">Print / Save as PDF</button>
+  </div>
+</body>
+</html>
