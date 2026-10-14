@@ -12,10 +12,13 @@ import Onboarding from './components/Onboarding'
 import Team from './components/Team'
 import Policies from './components/Policies'
 import Approvals from './components/Approvals'
+import TravelRequests from './components/TravelRequests'
+import Advances from './components/Advances'
+import Settings from './components/Settings'
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { ROLE_LABELS } from './utils/roles'
-import { LayoutDashboard, PlusCircle, History, LogOut, ShieldCheck, User, CheckSquare, Users, FileStack } from 'lucide-react'
+import { LayoutDashboard, PlusCircle, History, LogOut, ShieldCheck, User, CheckSquare, Users, FileStack, Plane, Wallet, Settings as SettingsIcon } from 'lucide-react'
 
 const TITLES = {
   '/dashboard': 'Dashboard',
@@ -26,6 +29,9 @@ const TITLES = {
   '/approvals': 'Approvals',
   '/team': 'Team',
   '/policies': 'Policies',
+  '/requests': 'Travel requests',
+  '/advances': 'Cash advances',
+  '/settings': 'Settings',
 }
 
 function Sidebar() {
@@ -69,6 +75,8 @@ function Sidebar() {
         <NavLink to="/dashboard" className={link}><LayoutDashboard size={16} /><span>Dashboard</span></NavLink>
         <NavLink to="/create" className={link}><PlusCircle size={16} /><span>New claim</span></NavLink>
         <NavLink to="/history" className={link}><History size={16} /><span>My claims</span></NavLink>
+        <NavLink to="/requests" className={link}><Plane size={16} /><span>Travel requests</span></NavLink>
+        <NavLink to="/advances" className={link}><Wallet size={16} /><span>{isFinance ? 'Cash advances' : 'My advances'}</span></NavLink>
         {canApprove && (
           <NavLink to="/approvals" className={link}><CheckSquare size={16} /><span>Approvals</span>{queueCount > 0 && <em className="sb-count" style={{ fontStyle: 'normal' }}>{queueCount}</em>}</NavLink>
         )}
@@ -76,6 +84,7 @@ function Sidebar() {
         {(isAdmin || isFinance) && <div className="sb-section">Workspace</div>}
         {isAdmin && <NavLink to="/team" className={link}><Users size={16} /><span>Team</span></NavLink>}
         {isFinance && <NavLink to="/policies" className={link}><ShieldCheck size={16} /><span>Policies</span></NavLink>}
+        {isAdmin && <NavLink to="/settings" className={link}><SettingsIcon size={16} /><span>Settings</span></NavLink>}
         <div className="sb-section">Account</div>
         <NavLink to="/profile" className={link}><User size={16} /><span>Profile</span></NavLink>
       </nav>
@@ -109,6 +118,9 @@ function AppLayout() {
       <Route path="/approvals" element={<ProtectedRoute roles={['manager', 'finance', 'admin']}><Approvals /></ProtectedRoute>} />
       <Route path="/team"      element={<ProtectedRoute roles={['admin']}><Team /></ProtectedRoute>} />
       <Route path="/policies"  element={<ProtectedRoute roles={['finance', 'admin']}><Policies /></ProtectedRoute>} />
+      <Route path="/requests"  element={<ProtectedRoute><TravelRequests /></ProtectedRoute>} />
+      <Route path="/advances"  element={<ProtectedRoute><Advances /></ProtectedRoute>} />
+      <Route path="/settings"  element={<ProtectedRoute roles={['admin']}><Settings /></ProtectedRoute>} />
       <Route path="/"          element={<Navigate to="/dashboard" replace />} />
     </Routes>
   )

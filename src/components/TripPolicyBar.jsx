@@ -6,7 +6,7 @@ import { matchPolicy, evaluatePolicy } from '../utils/policy'
 import { CITY_TIERS, TRIP_TYPES } from '../utils/roles'
 
 // Trip type / city tier selectors + live policy check for the claim form.
-export default function TripPolicyBar({ tripType, cityTier, onChange, rows, meals, extraCosts, totalBill }) {
+export default function TripPolicyBar({ tripType, cityTier, onChange, rows, meals, extraCosts, totalBill, km = 0, rate = 0, onPolicy }) {
   const { profile } = useAuth()
   const [policies, setPolicies] = useState([])
 
@@ -17,7 +17,9 @@ export default function TripPolicyBar({ tripType, cityTier, onChange, rows, meal
   }, [profile?.org_id])
 
   const policy = matchPolicy(policies, { grade: profile?.grade, cityTier, tripType })
-  const flags = evaluatePolicy(policy, { rows, meals, extraCosts, totalBill })
+  const flags = evaluatePolicy(policy, { rows, meals, extraCosts, totalBill, km, rate })
+  const policyKm = policy?.per_km_rate ?? null
+  useEffect(() => { onPolicy?.(policy) }, [policy?.id, policyKm])
   const sel = { height: 30, fontSize: '0.8rem', padding: '0 28px 0 8px', width: 'auto' }
 
   return (

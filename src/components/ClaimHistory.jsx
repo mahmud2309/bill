@@ -12,6 +12,8 @@ import {
 } from 'lucide-react'
 import EditClaimModal from './EditClaimModal'
 import HistoryDrawer from './HistoryDrawer'
+import PolicyFlags from './PolicyFlags'
+import { ChainDots } from './ApprovalChain'
 
 const STATUS = {
   pending:  { label: 'Pending',  cls: 'badge-warning' },
@@ -42,6 +44,8 @@ export default function ClaimHistory() {
   const [editingClaim, setEditingClaim] = useState(null)
   const [viewingHistory, setViewingHistory] = useState(null)
   const [previewingPDF, setPreviewingPDF] = useState(null)
+  const [chains, setChains] = useState({})
+  const flagsOf = (c) => [...(c.fraud_flags || []), ...(c.policy_flags || [])]
 
   const fetchClaims = async () => {
     setLoading(true)
@@ -51,6 +55,11 @@ export default function ClaimHistory() {
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
     if (data) setClaims(data)
+    const ids = (data || []).map(c => c.id)
+    if (ids.length) {
+      const { data: steps } = await supabase.from('claim_approvals').select('*').in('claim_id', ids).order('step_no')
+      const by = {}; (steps || []).forEach(s => { (by[s.claim_id] ||= []).push(s) }); setChains(by)
+    }
     setLoading(false)
   }
 
@@ -300,7 +309,7 @@ export default function ClaimHistory() {
                   <thead>
                     <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)' }}>
                       <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', width: 95 }}>Date</th>
-                      <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Employee</th>
+                      <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Approval &amp; flags</th>
                       <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Purpose</th>
                       <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', textAlign: 'right', width: 110 }}>Total Bill</th>
                       <th style={{ padding: '11px 14px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', textAlign: 'right', width: 100 }}>Advance</th>
@@ -325,13 +334,12 @@ export default function ClaimHistory() {
                           {fmtDate(c.claim_date)}
                         </td>
 
-                        {/* Employee */}
-                        <td style={{ padding: '11px 14px' }}>
-                          <div style={{ fontWeight: 600, fontSize: '0.82rem', color: 'var(--text-primary)' }}>
-                            {c.employee_name || 'Staff'}
-                          </div>
-                          <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                            {c.employee_id || 'N/A'} {c.department ? `• ${c.department}` : ''}
+                        {/* Approval steps + policy / duplicate flags */}
+                        <td style={{ padding: '11px 14px', maxWidth: 240 }}>
+                          <ChainDots steps={chains[c.id] || []} />
+                          <div style={{ marginTop: 4 }} title={flagsOf(c).map(f => f.message).join('\n')}>
+                            <PolicyFlags flags={flagsOf(c).slice(0, 1)} compact emptyText="No flags" />
+                            {flagsOf(c).length > 1 && <span className="text-muted" style={{ fontSize: 11 }}> +{flagsOf(c).length - 1}</span>}
                           </div>
                         </td>
 
@@ -444,6 +452,10 @@ export default function ClaimHistory() {
                     {/* Purpose */}
                     <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                       <strong>Purpose:</strong> {c.purpose || 'Official Visit'}
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                      <ChainDots steps={chains[c.id] || []} />
+                      <PolicyFlags flags={flagsOf(c)} compact emptyText="No flags" />
                     </div>
 
                     {/* Financial Pills */}

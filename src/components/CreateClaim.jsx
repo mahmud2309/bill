@@ -7,6 +7,8 @@ import { useAuth } from '../contexts/AuthContext'
 import { generateClaimPDF } from '../utils/pdfGenerator'
 import { computeClaimTotals } from '../utils/claimTotals'
 import TripPolicyBar from './TripPolicyBar'
+import ClaimExtras from './ClaimExtras'
+import { toNum } from '../utils/claimTotals'
 import PDFPreviewModal from './PDFPreviewModal'
 import {
   User, MapPin, ChevronRight, ChevronLeft,
@@ -75,6 +77,9 @@ export default function CreateClaim() {
 
   const [rows, setRows] = useState([newRow()])
   const [extraCosts, setExtraCosts] = useState([])
+  const [extras, setExtras] = useState({ km: '', rate: '', requestId: '', advanceId: '' })
+  const [receipts, setReceipts] = useState([])
+  const [policy, setPolicy] = useState(null)
 
   // Auto-load employee profile from profiles table (or metadata fallback)
   useEffect(() => {
@@ -103,8 +108,19 @@ export default function CreateClaim() {
   const removeExtraCost = (id) => setExtraCosts(prev => prev.filter(c => c.id !== id))
 
   // Calculations
-  const { tripTotal, mealTotal, extraTotal, totalBill, advanceAmt, due } =
-    computeClaimTotals({ rows, meals: form.meals, extraCosts, advanceBill: form.advanceBill })
+  const effRate = toNum(extras.rate) || toNum(policy?.per_km_rate)
+  const { tripTotal, mealTotal, extraTotal, mileage, totalBill, advanceAmt, due } =
+    computeClaimTotals({ rows, meals: form.meals, extraCosts, advanceBill: form.advanceBill, km: extras.km, rate: effRate })
+
+  const extrasEl = (
+    <ClaimExtras
+      value={extras} onChange={(k, v) => setExtras(x => ({ ...x, [k]: v }))}
+      receipts={receipts} setReceipts={setReceipts} policy={policy}
+      onAddExtra={(name, amount) => setExtraCosts(prev => [...prev.filter(c => c.name || c.amount), { ...newExtraCost(), name, amount }])}
+      onAdvance={(amt) => upd('advanceBill', String(amt || 0))}
+      onClaimDate={(d) => upd('claimDate', d)}
+    />
+  )
 
   function parseTextToItinerary(text, defaultDate) {
     const result = {
@@ -256,7 +272,8 @@ export default function CreateClaim() {
     setSubmitting(true)
     setError('')
     try {
-      const { error: err } = await supabase.from('claims').insert([{
+      if (receipts.some(r => r.uploading || r.ocr === 'running')) throw new Error('Wait for receipts to finish uploading')
+      const { data: created, error: err } = await supabase.from('claims').insert([{
         user_id: user.id,
         employee_name: form.employeeName,
         employee_id: form.employeeId,
@@ -265,8 +282,10 @@ export default function CreateClaim() {
         claim_date: form.claimDate,
         purpose: form.purpose,
         itinerary: rows,
-        total_km: 0,
-        rate_per_km: 0,
+        total_km: toNum(extras.km),
+        rate_per_km: toNum(extras.km) > 0 ? toNum(extras.rate) : 0,
+        travel_request_id: extras.requestId || null,
+        advance_id: extras.advanceId || null,
         dinner: mealTotal,
         advance_bill: advanceAmt,
         due_amount: due,
@@ -277,8 +296,14 @@ export default function CreateClaim() {
         trip_type: form.tripType || null,
         city_tier: form.cityTier ? Number(form.cityTier) : null,
         notes: JSON.stringify(form.meals),
-      }])
+      }]).select('id').single()
       if (err) throw err
+      for (const r of receipts.filter(r => r.id)) {
+        await supabase.from('claim_receipts').update({
+          claim_id: created.id, ocr_vendor: r.ocr_vendor || null, ocr_date: r.ocr_date || null,
+          ocr_amount: r.ocr_amount === '' || r.ocr_amount == null ? null : toNum(r.ocr_amount), ocr_text: r.ocr_text || null,
+        }).eq('id', r.id)
+      }
       navigate('/history')
     } catch (e) {
       setError(e.message || 'Failed to submit claim.')
@@ -489,7 +514,9 @@ export default function CreateClaim() {
                   tripType={form.tripType} cityTier={form.cityTier}
                   onChange={(k, v) => upd(k, v)}
                   rows={rows} meals={form.meals} extraCosts={extraCosts} totalBill={totalBill}
+                  km={extras.km} rate={extras.rate} onPolicy={setPolicy}
                 />
+                {extrasEl}
 
                 {/* Collapsible AI Drawer */}
                 {showAiBox && (
@@ -945,7 +972,7 @@ export default function CreateClaim() {
                   {/* Calculations */}
                   <div style={{ fontSize: '0.72rem', display: 'flex', flexDirection: 'column', gap: 3, paddingTop: 4, borderTop: '1px dashed var(--border)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
-                      <span>Trip: {formatBDT(tripTotal, 0)} | Meals: {formatBDT(mealTotal, 0)}{extraTotal > 0 ? ` | Extra: ${formatBDT(extraTotal, 0)}` : ''}</span>
+                      <span>Trip: {formatBDT(tripTotal, 0)} | Meals: {formatBDT(mealTotal, 0)}{extraTotal > 0 ? ` | Extra: ${formatBDT(extraTotal, 0)}` : ''}{mileage > 0 ? ` | Mileage: ${formatBDT(mileage, 0)}` : ''}</span>
                     </div>
                     {advanceAmt > 0 && (
                       <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--danger)' }}>
@@ -1077,7 +1104,9 @@ export default function CreateClaim() {
                         tripType={form.tripType} cityTier={form.cityTier}
                         onChange={(k, v) => upd(k, v)}
                         rows={rows} meals={form.meals} extraCosts={extraCosts} totalBill={totalBill}
+                        km={extras.km} rate={extras.rate}
                       />
+                      {extrasEl}
 
                       {/* Mobile AI prompt drawer */}
                       {showAiBox && (

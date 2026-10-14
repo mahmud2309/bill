@@ -85,3 +85,53 @@ All three were tested on a local PostgreSQL 17 with a Supabase-like `auth` stub.
 3. In the app, as admin, open **Team** to set each employee's *Reports to* (manager) and *Grade*. Give your accounts people `finance`.
 4. Open **Policies** and adjust the starter caps.
 5. In Supabase → Authentication → URL configuration, make sure your site URL is set. Invite links use `<site>/onboarding?invite=…`.
+
+---
+
+# Phase 2: receipts, fraud flags, mileage, travel requests, cash advances
+
+No online payments. Cash advances are **records only**.
+
+## Database (run in order in the Supabase SQL Editor)
+- `006_receipts_fraud.sql`
+  - Private Storage bucket `receipts` (10 MB; JPG/PNG/WEBP/HEIC/PDF). Files go to `<org_id>/<user_id>/<uuid>.<ext>`.
+  - Storage policies: upload only into your own folder. Read: your own files, your direct reports' (manager), anything in your org (finance/admin), or files on a claim whose pending step you can act on (covers delegates). Delete: your own.
+  - `claim_receipts` table (file metadata, SHA-256, OCR amount/date/vendor), org-scoped RLS.
+  - `claims.fraud_flags` (flags only, never blocks): `dup_receipt` (same file hash on another claim), `dup_vendor` (same amount + date + vendor on another claim), `dup_dates` (same employee, overlapping claim dates). Recomputed when a claim or its receipts change.
+- `007_mileage.sql`: `total_km × rate_per_km` now counts toward the total (`claims.mileage_amount`). An empty rate uses the matched policy's `per_km_rate`. A rate above the cap is flagged (`km_rate`, from 004).
+- `008_travel_requests_advances.sql`
+  - `travel_requests`: pre-trip approval through the same manager → finance chain. `claim_approvals` now holds either a `claim_id` or a `request_id`. Approve or reject with `act_on_request`. `my_approval_queue()` returns both, tagged with `kind`.
+  - `cash_advances`: finance/admin record an advance that was handed out (cash, bank transfer, cheque). The employee links it to a claim: `advance_bill` is set to the recorded amount, the advance is marked **settled** when that claim is paid, and it is released if the claim is rejected. Each advance can be linked to only one claim.
+  - `claims.travel_request_id` (must be your own approved request).
+- `009_org_settings.sql`: `update_org_settings(name, require_manager_step, finance_step_min_amount)`, admin only.
+- 005 now drops and recreates the `pending_approval_reminders` view, so all of 001–009 can be re-run.
+
+All of the above was tested on local Postgres 17 with auth and storage stubs:
+- storage folder isolation and cross-org isolation
+- duplicate receipt and date-overlap flags
+- the mileage total
+- the request chain (blocked self-approval, then manager → finance)
+- advance record → claim → paid → settled
+- employees blocked from recording advances
+- non-admins blocked from settings
+- a full re-run of every migration
+
+## App
+- **New claim** has a Mileage / Trip & advance / Receipts strip:
+  - km and ৳/km fields, with the policy cap shown and a warning when over the cap
+  - pick an approved trip and an outstanding advance (fills in the advance amount)
+  - upload receipts by click, drag or phone camera. Each file is hashed in the browser; a warning appears if the same file was uploaded before
+  - **tesseract.js OCR** runs in the browser and pre-fills vendor, amount and date (all editable). "+" adds the receipt as an extra cost
+  - receipts are attached to the claim on submit
+- **My claims:** each row shows approval step dots plus policy and duplicate flags (desktop and mobile).
+- **Travel requests** (`/requests`, everyone): create a request, see approval progress, cancel.
+- **Cash advances** (`/advances`): finance/admin record or void advances and see what is outstanding. Employees see their own.
+- **Approvals:** pre-trip requests appear in the queue (new "Trips" tab). Duplicate flags are shown next to policy flags. Receipts open through short-lived signed links.
+- **All claims:** the Delete button is now shown to **admins only** (finance no longer sees it). Duplicate flags are shown under the purpose.
+- **Settings** (`/settings`, admin): rename the org, turn the manager step on or off, set the finance-review threshold.
+
+## Manual steps for Phase 2
+1. Run `006`, `007`, `008`, `009` in order in the SQL Editor. 006 creates the `receipts` bucket. If your project blocks SQL inserts into `storage.buckets`, create a **private** bucket named `receipts` in Dashboard → Storage first, then re-run 006.
+2. `npm install` (adds `tesseract.js`).
+3. Optional: set a `per_km_rate` in **Policies** so mileage has a cap and a default rate.
+4. OCR downloads its English language data (~10 MB) from the jsDelivr CDN the first time someone uses it. If you use a Content-Security-Policy, allow `cdn.jsdelivr.net`.

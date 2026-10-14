@@ -235,7 +235,8 @@ end;
 $$;
 
 -- Reminder feed: steps pending > 24h (consumed by email notifications in a later phase).
-create or replace view public.pending_approval_reminders with (security_invoker = true) as
+drop view if exists public.pending_approval_reminders;
+create view public.pending_approval_reminders with (security_invoker = true) as
   select a.id, a.org_id, a.claim_id, a.step_no, a.role, a.approver_id, c.user_id, c.purpose, c.total_amount,
          now() - coalesce((select max(p.acted_at) from public.claim_approvals p where p.claim_id = a.claim_id), a.created_at) as waiting_for
   from public.claim_approvals a

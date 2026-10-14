@@ -22,7 +22,7 @@ const STATUS = {
 const TABS = ['all', 'pending', 'approved', 'paid']
 
 export default function AdminDashboard() {
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const [claims, setClaims]     = useState([])
   const [profiles, setProfiles] = useState({})
   const [previewingPDF, setPreviewingPDF] = useState(null)
@@ -258,8 +258,9 @@ export default function AdminDashboard() {
                               {c.claim_date ? new Date(c.claim_date + 'T00:00:00').toLocaleDateString('en-GB') : '—'}
                             </td>
                             <td style={{ whiteSpace: 'nowrap' }}><div style={{ fontWeight: 500 }}>{c.employee_name || '—'}</div><div style={{ fontSize: 12, color: 'var(--text-secondary)', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>{userEmail}</div></td>
-                            <td style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
+                            <td style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
                               {c.purpose || '—'}
+                              {(c.fraud_flags || []).length > 0 && <div><span className="flag flag-bad" title={c.fraud_flags.map(f => f.message).join('\n')}>{c.fraud_flags.some(f => f.code === 'dup_receipt') ? 'Duplicate receipt' : 'Possible duplicate'}</span></div>}
                             </td>
                             <td style={{ fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
                               {formatBDT(parseFloat(c.total_amount || 0), 0)}
@@ -316,7 +317,7 @@ export default function AdminDashboard() {
                                 <button className="btn btn-secondary btn-sm" onClick={() => setPreviewingPDF(c)} title="Preview / Download PDF">
                                   <FileDown size={12} />
                                 </button>
-                                <button 
+                                {isAdmin && <button 
                                   className="btn btn-danger btn-sm" 
                                   onClick={() => handleDeleteClaim(c)} 
                                   disabled={acting === c.id + 'delete'} 
@@ -325,7 +326,7 @@ export default function AdminDashboard() {
                                   {acting === c.id + 'delete'
                                     ? <div className="spinner" style={{ width: 12, height: 12 }} />
                                     : <Trash2 size={12} />}
-                                </button>
+                                </button>}
                               </div>
                             </td>
                           </motion.tr>
