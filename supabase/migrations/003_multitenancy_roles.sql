@@ -37,7 +37,9 @@ create index if not exists claim_edits_claim_idx on public.claim_edits (claim_id
 
 -- 4. DATA MIGRATION → default org ─────────────────────────────────────────────
 do $$
-declare d uuid;
+declare
+  d uuid;
+  has_trig boolean := false;
 begin
   if exists (select 1 from public.profiles where org_id is null)
      or exists (select 1 from public.claims where org_id is null) then
@@ -47,13 +49,29 @@ begin
     end if;
     -- bypass the role-protection trigger for this one-off migration
     perform set_config('billflow.bypass', 'on', true);
-    alter table public.claims disable trigger log_claim_edit;  -- don't log the backfill as user edits
+
+    -- check if trigger exists before attempting to disable
+    select exists (
+      select 1 from pg_trigger
+      where tgname = 'log_claim_edit'
+        and tgrelid = 'public.claims'::regclass
+        and not tgisinternal
+    ) into has_trig;
+
+    if has_trig then
+      execute 'alter table public.claims disable trigger log_claim_edit';
+    end if;
+
     update public.profiles       set org_id = d where org_id is null;
     update public.claims c       set org_id = coalesce((select p.org_id from public.profiles p where p.id = c.user_id), d) where c.org_id is null;
     update public.claim_edits e  set org_id = (select c.org_id from public.claims c where c.id = e.claim_id) where e.org_id is null;
     update public.claim_edits    set org_id = d where org_id is null;
     update public.deleted_claims set org_id = d where org_id is null;
-    alter table public.claims enable trigger log_claim_edit;
+
+    if has_trig then
+      execute 'alter table public.claims enable trigger log_claim_edit';
+    end if;
+
     perform set_config('billflow.bypass', 'off', true);
   end if;
 end $$;
