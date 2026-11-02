@@ -10,17 +10,35 @@ jobs:
   ping-supabase:
     runs-on: ubuntu-latest
     steps:
-      - name: Read-only ping
+      - name: Ping Supabase API
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
-            echo "ERROR: set SUPABASE_URL and SUPABASE_ANON_KEY repository secrets"; exit 1
+            echo "::error::Missing repository secrets! Go to Settings -> Secrets and variables -> Actions and add SUPABASE_URL and SUPABASE_ANON_KEY."
+            exit 1
           fi
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+
+          echo "Pinging Supabase REST API at $SUPABASE_URL/rest/v1/ ..."
+          RESPONSE=$(curl -sS -w "\n%{http_code}" --max-time 20 \
             -H "apikey: $SUPABASE_ANON_KEY" \
             -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
             "$SUPABASE_URL/rest/v1/")
-          echo "HTTP $STATUS"
-          if [ "$STATUS" -ge 200 ] && [ "$STATUS" -lt 400 ]; then echo "Supabase is awake"; else exit 1; fi
+          
+          HTTP_STATUS=$(echo "$RESPONSE" | tail -n1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+
+          echo "Response HTTP Status: $HTTP_STATUS"
+          
+          if [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 400 ]; then
+            echo "✅ Supabase project is active and awake!"
+          else
+            echo "::error::Ping failed with HTTP status $HTTP_STATUS"
+            if [ "$HTTP_STATUS" -eq 503 ]; then
+              echo "⚠️ Project appears to be paused. Please visit the Supabase Dashboard and click 'Restore project'."
+            fi
+            echo "Response preview:"
+            echo "$BODY" | head -n 10
+            exit 1
+          fi
