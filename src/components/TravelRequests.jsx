@@ -67,7 +67,7 @@ export default function TravelRequests() {
 
       {form && (
         <form className="card" style={{ padding: 20, marginBottom: 20 }} onSubmit={save}>
-          <div className="grid-2" style={{ gap: 12 }}>
+          <div className="rg-2" style={{ gap: 12 }}>
             <label className="form-label">{t('Purpose')}<input className="form-input" required {...f('purpose')} placeholder="Client audit" /></label>
             <label className="form-label">{t('Destination')}<input className="form-input" required {...f('destination')} placeholder="Chattogram" /></label>
             <label className="form-label">{t('Trip type')}<select className="form-select" {...f('trip_type')}>{Object.entries(TRIP_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>

@@ -145,7 +145,7 @@ export default function Analytics() {
       </div>
       {error && <div className="alert alert-error" style={{ marginBottom: 16 }}><AlertCircle size={15} />{error}</div>}
       {!data ? <div style={{ padding: 60, display: 'grid', placeItems: 'center' }}><div className="spinner" /></div> : <>
-        <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 16, marginBottom: 20 }}>
+        <div className="rg-4" style={{ marginBottom: 20 }}>
           {[
             [t('Total spend'), lakh(data.total), delta == null ? null : <span style={{ color: delta > 0 ? '#E11D48' : '#059669' }}>{delta > 0 ? '▲' : '▼'} {Math.abs(delta)}%</span>, `vs ${lakh(data.previous_total)} last period`],
             [t('Budget used'), data.budget ? `${Math.round(used)}%` : '—', data.budget ? <span style={{ color: used > 100 ? '#E11D48' : '#059669' }}>{lakh(Math.abs(data.budget - data.total))} {used > 100 ? 'over' : 'left'}</span> : null, data.budget ? `of ${lakh(data.budget)} allocated` : 'No budget set for this period'],
@@ -160,7 +160,7 @@ export default function Analytics() {
           ))}
         </div>
 
-        <div className="split" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.15fr) minmax(0,1fr)', gap: 20, marginBottom: 20 }}>
+        <div className="rg-split" style={{ marginBottom: 20 }}>
           <div className="card" style={card}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}><div className="card-title">{t('Monthly spend vs budget')}</div>
               <span style={{ fontSize: 12, display: 'flex', gap: 12 }}><span style={{ color: '#4F46E5' }}>— {t('Actual')}</span><span className="text-muted">┄ {t('Budget')}</span></span></div>
@@ -173,10 +173,10 @@ export default function Analytics() {
           </div>
         </div>
 
-        <div className="split" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.2fr)', gap: 20, marginBottom: 20 }}>
-          <div className="card" style={{ ...card, display: 'flex', gap: 24, alignItems: 'center' }}>
+        <div className="rg-split" style={{ marginBottom: 20 }}>
+          <div className="card" style={{ ...card, display: 'flex', gap: 24, alignItems: 'center', flexWrap: 'wrap' }}>
             <Donut parts={parts} total={catTotal} />
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ flex: 1, minWidth: 220, display: 'flex', flexDirection: 'column', gap: 10 }}>
               {parts.map(p => <div key={p.key} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
                 <span style={{ width: 10, height: 10, borderRadius: 3, background: p.color }} /><span style={{ flex: 1 }}>{t(p.label)}</span>
                 <span className="text-muted tabular">{lakh(p.value)}</span><strong className="tabular" style={{ width: 42, textAlign: 'right' }}>{Math.round(pct(p.value, catTotal))}%</strong></div>)}
@@ -191,7 +191,7 @@ export default function Analytics() {
           </div>
         </div>
 
-        <div className="split" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 20 }}>
+        <div className="rg-split">
           <div className="card" style={card}>
             <div className="card-title">{t('Spend by project')}</div>
             <div style={{ marginTop: 16 }}><Bars rows={data.by_project.slice(0, 8)} /></div>
@@ -199,7 +199,7 @@ export default function Analytics() {
           <div className="card" style={{ overflow: 'hidden' }}>
             <div className="card-head"><div className="card-title">{t('Budgets')}</div>
               {!bf && <button className="btn btn-secondary btn-sm" onClick={() => setBf({ month: iso(new Date()).slice(0, 7), department: '', project: '', amount: '' })}><Plus size={13} />{t('Add budget')}</button>}</div>
-            {bf && <form onSubmit={saveBudget} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr auto', gap: 6, padding: '0 20px 14px' }}>
+            {bf && <form onSubmit={saveBudget} className="rg-budget-form" style={{ padding: '0 20px 14px' }}>
               <input className="form-input" type="month" required value={bf.month} onChange={e => setBf({ ...bf, month: e.target.value })} aria-label={t('Month')} />
               <input className="form-input" placeholder={t('Department')} value={bf.department} onChange={e => setBf({ ...bf, department: e.target.value })} />
               <input className="form-input" placeholder={t('Project')} value={bf.project} onChange={e => setBf({ ...bf, project: e.target.value })} />

@@ -63,7 +63,7 @@ export default function Advances() {
       </div>
       {error && <div className="alert alert-error" style={{ marginBottom: 16 }}><AlertCircle size={15} />{error}</div>}
 
-      <div className="grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 16, marginBottom: 20 }}>
+      <div className="rg-3" style={{ marginBottom: 20 }}>
         {[['Outstanding', formatBDT(outstanding, 0)], ['Open advances', list.filter(a => a.status === 'outstanding').length], ['Settled', list.filter(a => a.status === 'settled').length]].map(([l, v]) => (
           <div key={l} className="card" style={{ padding: 16, display: 'flex', gap: 12, alignItems: 'center' }}>
             <div className="icon-tile tone-slate"><Wallet size={16} /></div>
@@ -74,7 +74,7 @@ export default function Advances() {
 
       {form && (
         <form className="card" style={{ padding: 20, marginBottom: 20 }} onSubmit={save}>
-          <div className="grid-2" style={{ gap: 12 }}>
+          <div className="rg-2" style={{ gap: 12 }}>
             <label className="form-label">{t('Employee')}<select className="form-select" required {...f('user_id')}><option value="">Choose…</option>{members.map(m => <option key={m.id} value={m.id}>{m.employee_name || m.email}</option>)}</select></label>
             <label className="form-label">Approved trip (optional)<select className="form-select" {...f('request_id')}><option value="">—</option>{requests.filter(r => !form.user_id || r.user_id === form.user_id).map(r => <option key={r.id} value={r.id}>{r.destination} · {formatDate(r.start_date)}{Number(r.advance_requested) ? ` · asked ${formatBDT(r.advance_requested)}` : ''}</option>)}</select></label>
             <label className="form-label">Amount (৳)<input className="form-input" type="number" min="1" required {...f('amount')} /></label>

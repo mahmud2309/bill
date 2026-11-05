@@ -2,8 +2,14 @@ import { useEffect, useState } from 'react'
 import { t } from '../i18n'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
-import { UserPlus, Copy, Check, Trash2, Save, AlertCircle } from 'lucide-react'
-import { ROLE_LABELS } from '../utils/roles'
+import {
+  UserPlus, Copy, Check, Trash2, Save, AlertCircle,
+  Shield, KeyRound, Sparkles, CheckSquare, Edit3, Smartphone
+} from 'lucide-react'
+import {
+  ROLE_LABELS, PERMISSION_KEYS, DEFAULT_ROLE_PERMISSIONS,
+  BD_PAYMENT_METHODS
+} from '../utils/roles'
 import CsvImport from './CsvImport'
 
 const ROLES = ['user', 'manager', 'finance', 'admin']
@@ -11,40 +17,192 @@ const ROLES = ['user', 'manager', 'finance', 'admin']
 export default function Team() {
   const { user, org } = useAuth()
   const [members, setMembers] = useState([])
-  const [invites, setInvites] = useState([])
-  const [drafts, setDrafts] = useState({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState('')
-  const [inv, setInv] = useState({ email: '', role: 'user', manager: '', grade: '' })
-  const [lastLink, setLastLink] = useState('')
-  const [copied, setCopied] = useState(false)
+  const [copiedId, setCopiedId] = useState('')
+
+  // Create User Form State
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  const [createdInfo, setCreatedInfo] = useState(null)
+  const [newUser, setNewUser] = useState({
+    name: '',
+    staffId: '',
+    email: '',
+    password: '',
+    phone: '',
+    mfsProvider: 'bkash',
+    mfsNumber: '',
+    role: 'user',
+    managerId: '',
+    grade: '',
+    designation: '',
+    department: '',
+    permissions: { ...DEFAULT_ROLE_PERMISSIONS.user }
+  })
+
+  // Edit Member Permissions Modal
+  const [editingMember, setEditingMember] = useState(null)
+  const [resetPwMember, setResetPwMember] = useState(null)
+  const [newPasswordVal, setNewPasswordVal] = useState('')
 
   const load = async () => {
-    setLoading(true); setError('')
-    const [m, i] = await Promise.all([
-      supabase.from('profiles').select('*').eq('org_id', org.id).order('employee_name'),
-      supabase.from('org_invites').select('*').eq('org_id', org.id).is('accepted_at', null).order('created_at', { ascending: false }),
-    ])
-    if (m.error || i.error) setError((m.error || i.error).message)
-    setMembers(m.data || [])
-    setInvites(i.data || [])
-    setDrafts({})
+    setLoading(true)
+    setError('')
+    const { data, error: mErr } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('org_id', org.id)
+      .order('employee_name')
+
+    if (mErr) setError(mErr.message)
+    setMembers(data || [])
     setLoading(false)
   }
-  useEffect(() => { if (org) load() }, [org?.id])
 
-  const draft = (m) => ({ role: m.role, manager_id: m.manager_id || '', grade: m.grade || '', ...drafts[m.id] })
-  const setDraft = (id, k, v) => setDrafts(d => ({ ...d, [id]: { ...d[id], [k]: v } }))
+  useEffect(() => {
+    if (org?.id) load()
+  }, [org?.id])
+
   const nameOf = (m) => m.employee_name || m.email
 
-  const saveMember = async (m) => {
-    const d = draft(m)
-    setBusy(m.id); setError(''); setNotice('')
-    const { error: err } = await supabase.rpc('update_member', { p_user: m.id, p_role: d.role, p_manager: d.manager_id || null, p_grade: d.grade })
-    setBusy('')
-    if (err) setError(err.message); else { setNotice(`Saved ${nameOf(m)}`); load() }
+  // Handle role change in create modal
+  const handleRoleChange = (selectedRole) => {
+    const defaultPerms = DEFAULT_ROLE_PERMISSIONS[selectedRole] || DEFAULT_ROLE_PERMISSIONS.user
+    setNewUser(u => ({
+      ...u,
+      role: selectedRole,
+      permissions: { ...defaultPerms }
+    }))
+  }
+
+  const togglePermission = (key) => {
+    if (newUser.role === 'admin' && key === 'can_create_bill') return // Admin cannot create bills
+    setNewUser(u => ({
+      ...u,
+      permissions: {
+        ...u.permissions,
+        [key]: !u.permissions[key]
+      }
+    }))
+  }
+
+  const handleCreateUser = async (e) => {
+    e.preventDefault()
+    setBusy('create')
+    setError('')
+    setNotice('')
+    setCreatedInfo(null)
+
+    try {
+      const { data, error: err } = await supabase.rpc('admin_create_user', {
+        p_email: newUser.email,
+        p_password: newUser.password,
+        p_name: newUser.name,
+        p_staff_id: newUser.staffId,
+        p_designation: newUser.designation,
+        p_department: newUser.department,
+        p_phone: newUser.phone,
+        p_mfs_provider: newUser.mfsProvider,
+        p_mfs_number: newUser.mfsNumber,
+        p_role: newUser.role,
+        p_manager_id: newUser.managerId || null,
+        p_grade: newUser.grade,
+        p_permissions: newUser.permissions,
+      })
+
+      if (err) throw err
+
+      setCreatedInfo({
+        name: newUser.name,
+        email: newUser.email,
+        password: newUser.password,
+        role: ROLE_LABELS[newUser.role],
+        loginUrl: `${window.location.origin}/login?company=${org.slug || ''}`
+      })
+
+      setNotice(`User account "${newUser.name}" created successfully!`)
+      setNewUser({
+        name: '',
+        staffId: '',
+        email: '',
+        password: '',
+        phone: '',
+        mfsProvider: 'bkash',
+        mfsNumber: '',
+        role: 'user',
+        managerId: '',
+        grade: '',
+        designation: '',
+        department: '',
+        permissions: { ...DEFAULT_ROLE_PERMISSIONS.user }
+      })
+      setShowCreateModal(false)
+      await load()
+    } catch (err) {
+      setError(err.message || 'Failed to create user account.')
+    } finally {
+      setBusy('')
+    }
+  }
+
+  // Save updated member permissions
+  const handleSaveMemberPermissions = async (e) => {
+    e.preventDefault()
+    if (!editingMember) return
+    setBusy(editingMember.id)
+    setError('')
+    setNotice('')
+
+    try {
+      const { error: err } = await supabase.rpc('update_member_permissions', {
+        p_user_id: editingMember.id,
+        p_role: editingMember.role,
+        p_manager_id: editingMember.manager_id || null,
+        p_grade: editingMember.grade,
+        p_permissions: editingMember.permissions,
+        p_is_active: editingMember.is_active !== false,
+        p_designation: editingMember.designation,
+        p_department: editingMember.department,
+        p_phone: editingMember.phone,
+        p_mfs_provider: editingMember.mfs_provider,
+        p_mfs_number: editingMember.mfs_number,
+      })
+
+      if (err) throw err
+      setNotice(`Updated permissions for ${nameOf(editingMember)}`)
+      setEditingMember(null)
+      await load()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy('')
+    }
+  }
+
+  // Reset user password
+  const handleResetPassword = async (e) => {
+    e.preventDefault()
+    if (!resetPwMember) return
+    setBusy('pw_' + resetPwMember.id)
+    setError('')
+    setNotice('')
+
+    try {
+      const { error: err } = await supabase.rpc('admin_reset_user_password', {
+        p_user_id: resetPwMember.id,
+        p_new_password: newPasswordVal,
+      })
+      if (err) throw err
+      setNotice(`Password reset for ${nameOf(resetPwMember)}. New password: ${newPasswordVal}`)
+      setResetPwMember(null)
+      setNewPasswordVal('')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy('')
+    }
   }
 
   const removeMember = async (m) => {
@@ -55,61 +213,173 @@ export default function Team() {
     if (err) setError(err.message); else load()
   }
 
-  const sendInvite = async (e) => {
-    e.preventDefault()
-    setBusy('invite'); setError(''); setLastLink('')
-    const { data, error: err } = await supabase.rpc('invite_member', { p_email: inv.email, p_role: inv.role, p_manager: inv.manager || null, p_grade: inv.grade })
-    setBusy('')
-    if (err) { setError(err.message); return }
-    setLastLink(`${window.location.origin}/onboarding?invite=${data}`)
-    setInv({ email: '', role: 'user', manager: '', grade: '' })
-    load()
+  const copyToClipboard = (text, key) => {
+    navigator.clipboard.writeText(text)
+    setCopiedId(key)
+    setTimeout(() => setCopiedId(''), 2000)
   }
 
-  const revoke = async (id) => {
-    const { error: err } = await supabase.from('org_invites').delete().eq('id', id)
-    if (err) setError(err.message); else load()
-  }
-
-  const copy = async () => { try { await navigator.clipboard.writeText(lastLink); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* clipboard blocked */ } }
   const managers = members.filter(m => ['manager', 'finance', 'admin'].includes(m.role))
 
   return (
-    <div className="page"><div className="container">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">{t('Team')}</h1>
-          <p className="page-sub">{org?.name} · {members.length} member{members.length === 1 ? '' : 's'} · roles, reporting lines and grades</p>
+    <div className="page">
+      <div className="container">
+        
+        {/* Page Header */}
+        <div className="page-header">
+          <div>
+            <h1 className="page-title">{t('Team')} & Permissions</h1>
+            <p className="page-sub">
+              {org?.name} · {members.length} member{members.length === 1 ? '' : 's'} · direct account creation & granular permissions
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="btn btn-primary" onClick={() => { setShowCreateModal(true); setError('') }}>
+              <UserPlus size={15} /> Create User Account
+            </button>
+          </div>
         </div>
-      </div>
-      {error && <div className="alert alert-error" style={{ marginBottom: 16 }}><AlertCircle size={15} />{error}</div>}
-      {notice && <div className="alert alert-success" style={{ marginBottom: 16 }}>{notice}</div>}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 320px', gap: 20 }} className="split">
+        {error && <div className="alert alert-error" style={{ marginBottom: 16 }}><AlertCircle size={15} />{error}</div>}
+        {notice && <div className="alert alert-success" style={{ marginBottom: 16 }}>{notice}</div>}
+
+        {/* Handover Card if user just created */}
+        {createdInfo && (
+          <div className="card" style={{ padding: 18, marginBottom: 20, background: '#f8fafc', border: '1px solid #c7d2fe' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <div style={{ fontWeight: 600, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Sparkles size={16} /> User Account Created (Ready to send to employee)
+              </div>
+              <button
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  const text = `Hello ${createdInfo.name},\nYour ${org.name} BillFlow account is ready!\nLogin URL: ${createdInfo.loginUrl}\nEmail: ${createdInfo.email}\nPassword: ${createdInfo.password}\nRole: ${createdInfo.role}\n\nPlease sign in to submit and track your travel claims.`
+                  copyToClipboard(text, 'created_handover')
+                }}
+              >
+                {copiedId === 'created_handover' ? <Check size={13} color="#10B981" /> : <Copy size={13} />} Copy Credentials for WhatsApp
+              </button>
+            </div>
+            <div className="grid-3" style={{ gap: 10 }}>
+              <div style={{ background: '#ffffff', padding: '8px 12px', borderRadius: 6, border: '1px solid var(--border)' }}>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Email</div>
+                <div style={{ fontWeight: 600, fontSize: 13 }}>{createdInfo.email}</div>
+              </div>
+              <div style={{ background: '#ffffff', padding: '8px 12px', borderRadius: 6, border: '1px solid var(--border)' }}>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Password</div>
+                <div style={{ fontWeight: 600, fontSize: 13, fontFamily: 'monospace' }}>{createdInfo.password}</div>
+              </div>
+              <div style={{ background: '#ffffff', padding: '8px 12px', borderRadius: 6, border: '1px solid var(--border)' }}>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Role</div>
+                <div style={{ fontWeight: 600, fontSize: 13 }}>{createdInfo.role}</div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Members Directory */}
         <div className="card" style={{ overflow: 'hidden' }}>
-          <div className="card-head"><div className="card-title">{t('Members')}</div></div>
-          {loading ? <div style={{ padding: 40, display: 'grid', placeItems: 'center' }}><div className="spinner" /></div> : (
+          <div className="card-head">
+            <div className="card-title">Employee Directory & Access Control</div>
+          </div>
+          {loading ? (
+            <div style={{ padding: 40, display: 'grid', placeItems: 'center' }}><div className="spinner" /></div>
+          ) : (
             <div style={{ overflowX: 'auto' }}>
               <table>
-                <thead><tr><th style={{ paddingLeft: 20 }}>{t('Member')}</th><th>{t('Role')}</th><th>{t('Reports to')}</th><th>{t('Grade')}</th><th style={{ paddingRight: 20 }} /></tr></thead>
+                <thead>
+                  <tr>
+                    <th style={{ paddingLeft: 20 }}>Employee</th>
+                    <th>Role</th>
+                    <th>Mobile / Payment (MFS)</th>
+                    <th>Permissions</th>
+                    <th>Reports To</th>
+                    <th>Status</th>
+                    <th style={{ paddingRight: 20, textAlign: 'right' }}>Actions</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {members.map(m => {
-                    const d = draft(m); const dirty = !!drafts[m.id]
+                    const isSelf = m.id === user.id
+                    const perms = m.permissions || {}
                     return (
                       <tr key={m.id}>
                         <td style={{ paddingLeft: 20, whiteSpace: 'nowrap' }}>
-                          <div style={{ fontWeight: 500 }}>{nameOf(m)}{m.id === user.id && <span className="text-muted"> (you)</span>}</div>
-                          <div className="text-muted" style={{ fontSize: 12 }}>{m.email}{m.department ? ` · ${m.department}` : ''}</div>
+                          <div style={{ fontWeight: 600 }}>
+                            {nameOf(m)} {isSelf && <span className="text-muted">(you)</span>}
+                          </div>
+                          <div className="text-muted" style={{ fontSize: 12 }}>
+                            {m.email} {m.employee_id ? `· ID: ${m.employee_id}` : ''} {m.designation ? `· ${m.designation}` : ''}
+                          </div>
                         </td>
-                        <td><select className="form-select" style={{ padding: '6px 30px 6px 10px', width: 112 }} value={d.role} onChange={e => setDraft(m.id, 'role', e.target.value)}>{ROLES.map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}</select></td>
-                        <td><select className="form-select" style={{ padding: '6px 30px 6px 10px', width: 150 }} value={d.manager_id} onChange={e => setDraft(m.id, 'manager_id', e.target.value)}>
-                          <option value="">— None —</option>
-                          {managers.filter(x => x.id !== m.id).map(x => <option key={x.id} value={x.id}>{nameOf(x)}</option>)}
-                        </select></td>
-                        <td><input className="form-input" style={{ padding: '6px 10px', width: 64 }} value={d.grade} placeholder="E-3" onChange={e => setDraft(m.id, 'grade', e.target.value)} /></td>
+                        <td>
+                          <span className={`badge ${m.role === 'admin' ? 'badge-info' : m.role === 'finance' ? 'badge-success' : 'badge-default'}`}>
+                            {ROLE_LABELS[m.role] || m.role}
+                          </span>
+                        </td>
+                        <td>
+                          <div style={{ fontSize: 12.5 }}>{m.phone || '—'}</div>
+                          {m.mfs_number && (
+                            <div className="text-muted" style={{ fontSize: 11 }}>
+                              {BD_PAYMENT_METHODS[m.mfs_provider] || m.mfs_provider}: {m.mfs_number}
+                            </div>
+                          )}
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, maxWidth: 220 }}>
+                            {m.role === 'admin' ? (
+                              <span style={{ fontSize: 10.5, padding: '2px 6px', borderRadius: 4, background: 'var(--primary-50)', color: 'var(--primary)', fontWeight: 600 }}>
+                                Admin Access (No Bills)
+                              </span>
+                            ) : (
+                              <>
+                                {perms.can_create_bill !== false && <span style={{ fontSize: 10.5, padding: '2px 6px', borderRadius: 4, background: '#f1f5f9', color: '#334155' }}>Create</span>}
+                                {perms.can_approve_bill && <span style={{ fontSize: 10.5, padding: '2px 6px', borderRadius: 4, background: '#ecfdf5', color: '#047857', fontWeight: 600 }}>Approve</span>}
+                                {perms.can_disburse_payment && <span style={{ fontSize: 10.5, padding: '2px 6px', borderRadius: 4, background: '#f0fdf4', color: '#15803d', fontWeight: 600 }}>Pay</span>}
+                                {perms.can_manage_advances && <span style={{ fontSize: 10.5, padding: '2px 6px', borderRadius: 4, background: '#eff6ff', color: '#1d4ed8' }}>Advances</span>}
+                                {perms.can_view_analytics && <span style={{ fontSize: 10.5, padding: '2px 6px', borderRadius: 4, background: '#faf5ff', color: '#7e22ce' }}>Analytics</span>}
+                              </>
+                            )}
+                          </div>
+                        </td>
+                        <td style={{ fontSize: 12.5, whiteSpace: 'nowrap' }}>
+                          {m.manager_id ? (
+                            nameOf(members.find(x => x.id === m.manager_id) || {})
+                          ) : '—'}
+                        </td>
+                        <td>
+                          <span className={`badge ${m.is_active !== false ? 'badge-success' : 'badge-danger'}`}>
+                            {m.is_active !== false ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
                         <td style={{ paddingRight: 20, whiteSpace: 'nowrap', textAlign: 'right' }}>
-                          <button className="btn btn-primary btn-sm" disabled={!dirty || busy === m.id} onClick={() => saveMember(m)}><Save size={13} /></button>
-                          {m.id !== user.id && <button className="btn btn-ghost btn-sm" title="Remove from organization" onClick={() => removeMember(m)} disabled={busy === m.id}><Trash2 size={13} /></button>}
+                          <button
+                            className="btn btn-secondary btn-sm"
+                            style={{ marginRight: 6, gap: 4, fontSize: 12 }}
+                            title="Edit Permissions & Details"
+                            onClick={() => setEditingMember({ ...m, permissions: { ...DEFAULT_ROLE_PERMISSIONS[m.role], ...(m.permissions || {}) } })}
+                          >
+                            <Edit3 size={13} /> Edit
+                          </button>
+                          <button
+                            className="btn btn-ghost btn-sm"
+                            style={{ marginRight: 6, padding: '5px 8px' }}
+                            title="Reset User Password"
+                            onClick={() => { setResetPwMember(m); setNewPasswordVal('Pass@' + Math.floor(1000 + Math.random() * 9000)) }}
+                          >
+                            <KeyRound size={13} />
+                          </button>
+                          {!isSelf && (
+                            <button
+                              className="btn btn-ghost btn-sm"
+                              title="Remove Member"
+                              onClick={() => removeMember(m)}
+                              disabled={busy === m.id}
+                              style={{ color: 'var(--danger)' }}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
                         </td>
                       </tr>
                     )
@@ -120,53 +390,437 @@ export default function Team() {
           )}
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <form className="card" style={{ padding: 20 }} onSubmit={sendInvite}>
-            <div className="card-title" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><UserPlus size={16} color="var(--primary)" />{t('Invite a member')}</div>
-            <div className="form-group" style={{ marginTop: 14 }}><label className="form-label">{t('Work email')}</label>
-              <input className="form-input" type="email" required value={inv.email} onChange={e => setInv({ ...inv, email: e.target.value })} placeholder="name@company.com" /></div>
-            <div className="grid-2" style={{ marginTop: 12, gap: 10 }}>
-              <div className="form-group"><label className="form-label">{t('Role')}</label>
-                <select className="form-select" value={inv.role} onChange={e => setInv({ ...inv, role: e.target.value })}>{ROLES.map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}</select></div>
-              <div className="form-group"><label className="form-label">{t('Grade')}</label>
-                <input className="form-input" value={inv.grade} onChange={e => setInv({ ...inv, grade: e.target.value })} placeholder="E-3" /></div>
-            </div>
-            <div className="form-group" style={{ marginTop: 12 }}><label className="form-label">{t('Reports to')}</label>
-              <select className="form-select" value={inv.manager} onChange={e => setInv({ ...inv, manager: e.target.value })}>
-                <option value="">— None —</option>{managers.map(x => <option key={x.id} value={x.id}>{nameOf(x)}</option>)}</select></div>
-            <button className="btn btn-primary w-full" style={{ marginTop: 16, justifyContent: 'center' }} disabled={busy === 'invite'}>
-              {busy === 'invite' ? <div className="spinner" /> : 'Create invite link'}</button>
-            {lastLink && (
-              <div className="alert alert-success" style={{ marginTop: 12, flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
-                <div>Invite created. An email is queued for them (if email is configured); you can also send this link yourself:</div>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <input className="form-input" readOnly value={lastLink} style={{ fontSize: 12, padding: '6px 8px' }} />
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={copy}>{copied ? <Check size={13} /> : <Copy size={13} />}</button>
-                </div>
-              </div>
-            )}
-          </form>
-
+        {/* CSV Import */}
+        <div style={{ marginTop: 24, maxWidth: 480 }}>
           <CsvImport onDone={load} />
-
-          <div className="card" style={{ padding: 20 }}>
-            <div className="card-title">{t('Pending invites')}</div>
-            {invites.length === 0 ? <p className="text-muted" style={{ marginTop: 8 }}>No pending invites.</p> : (
-              <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {invites.map(i => (
-                  <div key={i.id} style={{ display: 'flex', alignItems: 'center', gap: 8, border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px' }}>
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>{i.email}</div>
-                      <div className="text-muted" style={{ fontSize: 12 }}>{ROLE_LABELS[i.role]} · expires {new Date(i.expires_at).toLocaleDateString('en-GB')}</div>
-                    </div>
-                    <button className="btn btn-ghost btn-sm" title="Revoke" onClick={() => revoke(i.id)}><Trash2 size={13} /></button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
+
+        {/* ── MODAL: CREATE USER DIRECTLY ── */}
+        {showCreateModal && (
+          <div className="pdf-modal-backdrop" onClick={() => setShowCreateModal(false)}>
+            <div
+              className="card"
+              style={{ width: '100%', maxWidth: 640, margin: 'auto', maxHeight: '92vh', overflowY: 'auto', padding: '20px 18px' }}
+              onClick={e => e.stopPropagation()}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+                <div>
+                  <h2 style={{ fontSize: 18, fontWeight: 700 }}>Create User Account Directly</h2>
+                  <p className="text-muted text-sm">
+                    Directly creates an active account without requiring email invite links.
+                  </p>
+                </div>
+                <button className="btn btn-ghost btn-sm" onClick={() => setShowCreateModal(false)}>✕</button>
+              </div>
+
+              <form onSubmit={handleCreateUser} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div className="rg-2" style={{ gap: 12 }}>
+                  <div className="form-group">
+                    <label className="form-label">Full Name *</label>
+                    <input
+                      className="form-input"
+                      required
+                      placeholder="e.g. Tanvir Ahmed"
+                      value={newUser.name}
+                      onChange={e => setNewUser({ ...newUser, name: e.target.value })}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Staff / Employee ID</label>
+                    <input
+                      className="form-input"
+                      placeholder="e.g. EMP-104"
+                      value={newUser.staffId}
+                      onChange={e => setNewUser({ ...newUser, staffId: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="rg-2" style={{ gap: 12 }}>
+                  <div className="form-group">
+                    <label className="form-label">Work Email *</label>
+                    <input
+                      className="form-input"
+                      type="email"
+                      required
+                      placeholder="tanvir@company.com"
+                      value={newUser.email}
+                      onChange={e => setNewUser({ ...newUser, email: e.target.value })}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Initial Password *</label>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <input
+                        className="form-input"
+                        type="text"
+                        required
+                        minLength={6}
+                        placeholder="e.g. Pass@1234"
+                        value={newUser.password}
+                        onChange={e => setNewUser({ ...newUser, password: e.target.value })}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setNewUser(u => ({ ...u, password: 'Pass@' + Math.floor(1000 + Math.random() * 9000) }))}
+                      >
+                        Generate
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rg-2" style={{ gap: 12 }}>
+                  <div className="form-group">
+                    <label className="form-label">Designation</label>
+                    <input
+                      className="form-input"
+                      placeholder="e.g. Senior Executive, Sales"
+                      value={newUser.designation}
+                      onChange={e => setNewUser({ ...newUser, designation: e.target.value })}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Department</label>
+                    <input
+                      className="form-input"
+                      placeholder="e.g. Field Operations"
+                      value={newUser.department}
+                      onChange={e => setNewUser({ ...newUser, department: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                {/* Bangladesh Mobile & MFS Payment */}
+                <div className="rg-3" style={{ gap: 10, background: 'var(--surface-sunken)', padding: 12, borderRadius: 8 }}>
+                  <div className="form-group">
+                    <label className="form-label">Mobile Number</label>
+                    <input
+                      className="form-input"
+                      placeholder="017xxxxxxxx"
+                      value={newUser.phone}
+                      onChange={e => setNewUser({ ...newUser, phone: e.target.value })}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Disbursement Method</label>
+                    <select
+                      className="form-select"
+                      value={newUser.mfsProvider}
+                      onChange={e => setNewUser({ ...newUser, mfsProvider: e.target.value })}
+                    >
+                      {Object.entries(BD_PAYMENT_METHODS).map(([k, v]) => (
+                        <option key={k} value={k}>{v}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Account / MFS Number</label>
+                    <input
+                      className="form-input"
+                      placeholder="bKash / Nagad / Bank A/C"
+                      value={newUser.mfsNumber}
+                      onChange={e => setNewUser({ ...newUser, mfsNumber: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="rg-2" style={{ gap: 12 }}>
+                  <div className="form-group">
+                    <label className="form-label">Role Preset</label>
+                    <select
+                      className="form-select"
+                      value={newUser.role}
+                      onChange={e => handleRoleChange(e.target.value)}
+                    >
+                      {ROLES.map(r => (
+                        <option key={r} value={r}>{ROLE_LABELS[r]}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Reports To (Line Manager)</label>
+                    <select
+                      className="form-select"
+                      value={newUser.managerId}
+                      onChange={e => setNewUser({ ...newUser, managerId: e.target.value })}
+                    >
+                      <option value="">— None —</option>
+                      {managers.map(x => (
+                        <option key={x.id} value={x.id}>{nameOf(x)}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Granular Permission Checkboxes */}
+                <div style={{ borderTop: '1px solid var(--border)', paddingTop: 14 }}>
+                  <div style={{ fontWeight: 600, fontSize: 13.5, marginBottom: 4 }}>
+                    Custom Permissions Checkboxes
+                  </div>
+                  <div className="text-muted" style={{ fontSize: 12, marginBottom: 10 }}>
+                    {newUser.role === 'admin'
+                      ? 'Company Admins manage the workspace and cannot create personal bills.'
+                      : 'Customize what actions this user can perform in the workspace:'}
+                  </div>
+
+                  <div className="rg-2" style={{ gap: '8px 16px' }}>
+                    {PERMISSION_KEYS.map(p => {
+                      const isAdminRole = newUser.role === 'admin'
+                      const isCreateBill = p.key === 'can_create_bill'
+                      const isChecked = isAdminRole && isCreateBill ? false : !!newUser.permissions[p.key]
+
+                      return (
+                        <label
+                          key={p.key}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: 8,
+                            padding: '6px 8px',
+                            borderRadius: 6,
+                            background: isChecked ? 'var(--primary-50)' : 'transparent',
+                            cursor: (isAdminRole && isCreateBill) ? 'not-allowed' : 'pointer'
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            disabled={isAdminRole && isCreateBill}
+                            onChange={() => togglePermission(p.key)}
+                            style={{ marginTop: 3 }}
+                          />
+                          <div>
+                            <div style={{ fontWeight: 500, fontSize: 12.5 }}>{p.label}</div>
+                            <div className="text-muted" style={{ fontSize: 11 }}>{p.desc}</div>
+                          </div>
+                        </label>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 14 }}>
+                  <button type="button" className="btn btn-secondary" onClick={() => setShowCreateModal(false)}>
+                    Cancel
+                  </button>
+                  <button type="submit" className="btn btn-primary" disabled={busy === 'create'}>
+                    {busy === 'create' ? <div className="spinner" /> : 'Create Account Now'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* ── MODAL: EDIT MEMBER PERMISSIONS ── */}
+        {editingMember && (
+          <div className="pdf-modal-backdrop" onClick={() => setEditingMember(null)}>
+            <div
+              className="card"
+              style={{ width: '100%', maxWidth: 600, margin: 'auto', maxHeight: '90vh', overflowY: 'auto', padding: '20px 18px' }}
+              onClick={e => e.stopPropagation()}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+                <div>
+                  <h2 style={{ fontSize: 18, fontWeight: 700 }}>Edit Access & Permissions</h2>
+                  <p className="text-muted text-sm">{nameOf(editingMember)} ({editingMember.email})</p>
+                </div>
+                <button className="btn btn-ghost btn-sm" onClick={() => setEditingMember(null)}>✕</button>
+              </div>
+
+              <form onSubmit={handleSaveMemberPermissions} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div className="rg-2" style={{ gap: 12 }}>
+                  <div className="form-group">
+                    <label className="form-label">Role</label>
+                    <select
+                      className="form-select"
+                      value={editingMember.role}
+                      onChange={e => {
+                        const newR = e.target.value
+                        setEditingMember(m => ({
+                          ...m,
+                          role: newR,
+                          permissions: {
+                            ...m.permissions,
+                            can_create_bill: newR === 'admin' ? false : (m.permissions.can_create_bill ?? true)
+                          }
+                        }))
+                      }}
+                    >
+                      {ROLES.map(r => (
+                        <option key={r} value={r}>{ROLE_LABELS[r]}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Reports To</label>
+                    <select
+                      className="form-select"
+                      value={editingMember.manager_id || ''}
+                      onChange={e => setEditingMember(m => ({ ...m, manager_id: e.target.value || null }))}
+                    >
+                      <option value="">— None —</option>
+                      {managers.filter(x => x.id !== editingMember.id).map(x => (
+                        <option key={x.id} value={x.id}>{nameOf(x)}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="rg-2" style={{ gap: 12 }}>
+                  <div className="form-group">
+                    <label className="form-label">Designation</label>
+                    <input
+                      className="form-input"
+                      value={editingMember.designation || ''}
+                      onChange={e => setEditingMember(m => ({ ...m, designation: e.target.value }))}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Department</label>
+                    <input
+                      className="form-input"
+                      value={editingMember.department || ''}
+                      onChange={e => setEditingMember(m => ({ ...m, department: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                <div className="rg-3" style={{ gap: 10, background: 'var(--surface-sunken)', padding: 12, borderRadius: 8 }}>
+                  <div className="form-group">
+                    <label className="form-label">Mobile</label>
+                    <input
+                      className="form-input"
+                      value={editingMember.phone || ''}
+                      onChange={e => setEditingMember(m => ({ ...m, phone: e.target.value }))}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Payment Method</label>
+                    <select
+                      className="form-select"
+                      value={editingMember.mfs_provider || 'cash'}
+                      onChange={e => setEditingMember(m => ({ ...m, mfs_provider: e.target.value }))}
+                    >
+                      {Object.entries(BD_PAYMENT_METHODS).map(([k, v]) => (
+                        <option key={k} value={k}>{v}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">MFS / Account No.</label>
+                    <input
+                      className="form-input"
+                      value={editingMember.mfs_number || ''}
+                      onChange={e => setEditingMember(m => ({ ...m, mfs_number: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                {/* Checkboxes */}
+                <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+                  <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 8 }}>Permissions</div>
+                  <div className="rg-2" style={{ gap: 8 }}>
+                    {PERMISSION_KEYS.map(p => {
+                      const isAdminRole = editingMember.role === 'admin'
+                      const isCreateBill = p.key === 'can_create_bill'
+                      const isChecked = isAdminRole && isCreateBill ? false : !!editingMember.permissions?.[p.key]
+
+                      return (
+                        <label
+                          key={p.key}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 8,
+                            padding: '6px 8px',
+                            borderRadius: 6,
+                            background: isChecked ? 'var(--primary-50)' : 'transparent',
+                            cursor: (isAdminRole && isCreateBill) ? 'not-allowed' : 'pointer'
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            disabled={isAdminRole && isCreateBill}
+                            onChange={() => setEditingMember(m => ({
+                              ...m,
+                              permissions: {
+                                ...m.permissions,
+                                [p.key]: !m.permissions?.[p.key]
+                              }
+                            }))}
+                          />
+                          <span style={{ fontSize: 12.5, fontWeight: 500 }}>{p.label}</span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 13 }}>
+                    <input
+                      type="checkbox"
+                      checked={editingMember.is_active !== false}
+                      onChange={e => setEditingMember(m => ({ ...m, is_active: e.target.checked }))}
+                    />
+                    <span>Account Active</span>
+                  </label>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button type="button" className="btn btn-secondary" onClick={() => setEditingMember(null)}>
+                      Cancel
+                    </button>
+                    <button type="submit" className="btn btn-primary" disabled={busy === editingMember.id}>
+                      {busy === editingMember.id ? <div className="spinner" /> : 'Save Changes'}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* ── MODAL: RESET PASSWORD ── */}
+        {resetPwMember && (
+          <div className="pdf-modal-backdrop" onClick={() => setResetPwMember(null)}>
+            <div
+              className="card"
+              style={{ width: '100%', maxWidth: 420, margin: 'auto', padding: 24 }}
+              onClick={e => e.stopPropagation()}
+            >
+              <h2 style={{ fontSize: 17, fontWeight: 700, marginBottom: 6 }}>Reset Password</h2>
+              <p className="text-muted text-sm" style={{ marginBottom: 14 }}>
+                Set a new password for {nameOf(resetPwMember)} ({resetPwMember.email}).
+              </p>
+
+              <form onSubmit={handleResetPassword}>
+                <div className="form-group" style={{ marginBottom: 14 }}>
+                  <label className="form-label">New Password *</label>
+                  <input
+                    className="form-input"
+                    required
+                    minLength={6}
+                    value={newPasswordVal}
+                    onChange={e => setNewPasswordVal(e.target.value)}
+                  />
+                </div>
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                  <button type="button" className="btn btn-secondary" onClick={() => setResetPwMember(null)}>
+                    Cancel
+                  </button>
+                  <button type="submit" className="btn btn-primary" disabled={busy === 'pw_' + resetPwMember.id}>
+                    {busy === 'pw_' + resetPwMember.id ? <div className="spinner" /> : 'Set Password'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
       </div>
-    </div></div>
+    </div>
   )
 }

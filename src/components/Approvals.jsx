@@ -86,7 +86,7 @@ export default function Approvals() {
       </div>
       {error && <div className="alert alert-error" style={{ marginBottom: 16 }}><AlertCircle size={15} />{error}</div>}
 
-      <div className="grid-4" style={{ marginBottom: 20 }}>
+      <div className="rg-4" style={{ marginBottom: 20 }}>
         {stats.map(s => (
           <div key={s.label} className="card" style={{ padding: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
             <div className={`icon-tile tone-${s.tone}`}><s.icon size={17} /></div>
@@ -95,7 +95,7 @@ export default function Approvals() {
         ))}
       </div>
 
-      <div className="split" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 340px', gap: 20, alignItems: 'start' }}>
+      <div className="rg-split" style={{ alignItems: 'start' }}>
         <div className="card" style={{ overflow: 'hidden' }}>
           <div className="card-head">
             <div className="seg">

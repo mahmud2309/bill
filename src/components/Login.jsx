@@ -1,56 +1,71 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { t } from '../i18n'
 import LangToggle from './LangToggle'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
-import { Mail, Lock, Eye, EyeOff, ArrowRight, Route, Calculator, FileDown, ShieldCheck } from 'lucide-react'
+import { supabase } from '../lib/supabase'
+import {
+  Mail, Lock, Eye, EyeOff, ArrowRight, Route,
+  Calculator, FileDown, ShieldCheck, Building2
+} from 'lucide-react'
 
 export default function Login() {
-  const { signIn, signUp } = useAuth()
+  const { signIn } = useAuth()
   const navigate = useNavigate()
-  const [mode, setMode] = useState('login')
+  const [params] = useSearchParams()
+  const companySlug = params.get('company')
+
+  const [companyInfo, setCompanyInfo] = useState(null)
+  const [companyLoading, setCompanyLoading] = useState(!!companySlug)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPw, setShowPw] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
+
+  useEffect(() => {
+    if (!companySlug) return
+    supabase.rpc('get_org_public_info', { p_slug: companySlug }).then(({ data, error: err }) => {
+      setCompanyLoading(false)
+      if (!err && data) {
+        setCompanyInfo(data)
+      }
+    })
+  }, [companySlug])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setLoading(true)
     setError('')
-    setSuccess('')
 
-    const { error: err } = mode === 'login'
-      ? await signIn(email, password)
-      : await signUp(email, password)
+    const { error: err } = await signIn(email, password)
 
     if (err) {
       setError(err.message)
-    } else if (mode === 'signup') {
-      setSuccess('Account created! Check your email to confirm, then sign in.')
-      setMode('login')
     } else {
       navigate('/dashboard')
     }
     setLoading(false)
   }
 
-  const switchMode = () => {
-    setMode(m => m === 'login' ? 'signup' : 'login')
-    setError('')
-    setSuccess('')
-  }
-
   return (
     <div className="auth">
       <div className="auth-left" style={{ position: 'relative' }}>
         <LangToggle style={{ position: 'absolute', top: 20, right: 24 }} />
+        
+        {/* Brand or Tenant Brand Header */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div className="nav-logo" style={{ width: 32, height: 32 }}>B</div>
-          <span style={{ fontWeight: 600, fontSize: 16, letterSpacing: '-0.01em' }}>BillFlow</span>
+          {companyInfo?.logo_url ? (
+            <img src={companyInfo.logo_url} alt={companyInfo.name} style={{ height: 32, maxWidth: 100, objectFit: 'contain' }} />
+          ) : (
+            <div className="nav-logo" style={{ width: 32, height: 32 }}>
+              {companyInfo?.name ? companyInfo.name.slice(0, 1).toUpperCase() : 'B'}
+            </div>
+          )}
+          <span style={{ fontWeight: 600, fontSize: 16, letterSpacing: '-0.01em' }}>
+            {companyInfo?.name || 'BillFlow'}
+          </span>
         </div>
 
         <motion.div
@@ -59,12 +74,20 @@ export default function Login() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35 }}
         >
-          <h1 className="auth-title">{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1>
+          {companyInfo ? (
+            <div style={{ marginBottom: 8, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', borderRadius: 999, background: 'var(--primary-50)', color: 'var(--primary)', fontSize: 12, fontWeight: 600 }}>
+              <Building2 size={13} /> {companyInfo.name} Workspace
+            </div>
+          ) : null}
+
+          <h1 className="auth-title">
+            {companyInfo ? `Sign in to ${companyInfo.name}` : 'Welcome back'}
+          </h1>
           <p className="auth-sub">
-            {mode === 'login' ? 'Sign in to manage travel allowance claims.' : 'Start submitting TA/DA claims in minutes.'}
+            Sign in with the email and password provided by your company administrator.
           </p>
 
-          <div style={{ marginTop: 28 }}>
+          <div style={{ marginTop: 24 }}>
             <AnimatePresence initial={false}>
               {error && (
                 <motion.div
@@ -75,17 +98,6 @@ export default function Login() {
                   className="alert alert-error"
                 >
                   {error}
-                </motion.div>
-              )}
-              {success && (
-                <motion.div
-                  key="success"
-                  initial={{ opacity: 0, height: 0, marginBottom: 0 }}
-                  animate={{ opacity: 1, height: 'auto', marginBottom: 16 }}
-                  exit={{ opacity: 0, height: 0, marginBottom: 0 }}
-                  className="alert alert-success"
-                >
-                  {success}
                 </motion.div>
               )}
             </AnimatePresence>
@@ -121,7 +133,7 @@ export default function Login() {
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   required
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  autoComplete="current-password"
                 />
                 <button
                   type="button"
@@ -137,20 +149,19 @@ export default function Login() {
             <button type="submit" className="btn btn-primary btn-lg w-full" style={{ justifyContent: 'center', marginTop: 8 }} disabled={loading}>
               {loading
                 ? <div className="spinner" />
-                : <>{mode === 'login' ? 'Sign in' : 'Create account'} <ArrowRight size={15} /></>
+                : <>Sign in <ArrowRight size={15} /></>
               }
             </button>
           </form>
 
-          <p style={{ marginTop: 24, textAlign: 'center', color: 'var(--text-secondary)' }}>
-            {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
-            <button onClick={switchMode} style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontWeight: 500, fontSize: 'inherit', fontFamily: 'inherit' }}>
-              {mode === 'login' ? 'Sign up' : 'Sign in'}
-            </button>
-          </p>
+          <div style={{ marginTop: 24, padding: 12, background: 'var(--surface-sunken)', borderRadius: 8, fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>
+            Need access or forgot your password? Please contact your company's administrator to create your account or reset credentials.
+          </div>
         </motion.div>
 
-        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>© {new Date().getFullYear()} BillFlow · Travel Allowance System</div>
+        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+          © {new Date().getFullYear()} {companyInfo?.name || 'BillFlow'} · Bangladesh TA/DA Travel Allowance System
+        </div>
       </div>
 
       <div className="auth-right">
@@ -159,14 +170,14 @@ export default function Login() {
         <p className="auth-hero-sub">Log your trips, meals and extra costs, export a print-ready PDF, and track every claim from pending to paid.</p>
         <div style={{ marginTop: 32 }}>
           {[
-            [Route, 'Itinerary builder', 'Add each leg with date, route, transport and fare.'],
-            [Calculator, 'Automatic totals', 'Trip, meals, extras and advance — due amount calculated for you.'],
-            [FileDown, 'PDF export', 'Generate a formatted claim document in one click.'],
-            [ShieldCheck, 'Admin review', 'Admins approve, mark paid, edit with full history.'],
-          ].map(([Icon, t, d]) => (
-            <div className="auth-feature" key={t}>
+            [Route, '1-Tap Transport & Route', 'Instant Rickshaw, CNG, Metro Rail, Bus, Pathao fare logging.'],
+            [Calculator, 'Automatic BD Math', 'Trip, meals, extras and advance — due amount calculated in BDT.'],
+            [FileDown, 'Branded PDF Vouchers', 'Formatted official company claim voucher with signature blocks.'],
+            [ShieldCheck, 'Approval & Payment', 'Multi-level approval workflow with bKash/Nagad/Bank disbursement.'],
+          ].map(([Icon, titleText, descText]) => (
+            <div className="auth-feature" key={titleText}>
               <div className="auth-feature-ic"><Icon size={15} /></div>
-              <div><div style={{ fontWeight: 600 }}>{t}</div><div style={{ color: 'rgba(255,255,255,.7)', fontSize: 13 }}>{d}</div></div>
+              <div><div style={{ fontWeight: 600 }}>{titleText}</div><div style={{ color: 'rgba(255,255,255,.7)', fontSize: 13 }}>{descText}</div></div>
             </div>
           ))}
         </div>

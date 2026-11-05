@@ -15,8 +15,9 @@ import {
   User, MapPin, ChevronRight, ChevronLeft,
   Check, Plus, Trash2, Sparkles, FileDown, AlertCircle,
   Calendar, Utensils, CreditCard, FileText, CheckCircle2,
-  Coffee, Moon, X, Send, Receipt, ArrowRight, Clock
+  Coffee, Moon, X, Send, Receipt, ArrowRight, Clock, RotateCcw
 } from 'lucide-react'
+import { BD_TRANSPORTS } from '../utils/roles'
 
 const newRow = () => ({
   id: Date.now() + Math.random(),
@@ -53,8 +54,12 @@ function toWords(n) {
 }
 
 export default function CreateClaim() {
-  const { user, profile } = useAuth()
+  const { user, profile, canCreateBill } = useAuth()
   const navigate = useNavigate()
+
+  useEffect(() => {
+    if (canCreateBill === false) navigate('/dashboard')
+  }, [canCreateBill, navigate])
   const [step, setStep] = useState(1)
   const [mobileTab, setMobileTab] = useState('trips') // 'trips' | 'meals' | 'settlement'
   const [showPdfModal, setShowPdfModal] = useState(false)
@@ -499,9 +504,9 @@ export default function CreateClaim() {
                         height: 30,
                         gap: 5,
                         padding: '0 10px',
-                        background: showAiBox ? 'rgba(99,102,241,0.2)' : 'var(--bg-subtle)',
+                        background: showAiBox ? 'var(--primary-50)' : 'var(--bg-subtle)',
                         borderColor: showAiBox ? 'var(--primary)' : 'var(--border)',
-                        color: showAiBox ? '#fff' : 'var(--text-secondary)',
+                        color: showAiBox ? 'var(--primary)' : 'var(--text-secondary)',
                       }}
                       title="Toggle AI prompt box"
                     >
@@ -597,6 +602,27 @@ export default function CreateClaim() {
                     </div>
                   </div>
 
+                  {/* 1-Tap Bangladesh Transport Chips */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 6, padding: '4px 8px', background: 'var(--surface-sunken)', borderRadius: 6 }}>
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>1-Tap Transport:</span>
+                    {BD_TRANSPORTS.map(tr => (
+                      <button
+                        key={tr}
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        style={{ padding: '2px 7px', height: 21, fontSize: 11, background: '#ffffff', border: '1px solid var(--border)' }}
+                        onClick={() => {
+                          if (rows.length > 0) {
+                            const lastId = rows[rows.length - 1].id
+                            updRow(lastId, 'transport', tr)
+                          }
+                        }}
+                      >
+                        + {tr}
+                      </button>
+                    ))}
+                  </div>
+
                   {/* Table Viewport */}
                   <div className="table-compact-scroll" style={{ border: '1px solid var(--border)', background: 'var(--bg-subtle)' }}>
                     <table>
@@ -610,7 +636,7 @@ export default function CreateClaim() {
                           <th style={{ width: 110 }}>{t('Transport')}</th>
                           <th style={{ width: 90 }}>{t('Amount (Tk)')}</th>
                           <th style={{ minWidth: 110 }}>{t('Remark')}</th>
-                          <th style={{ width: 32, textAlign: 'center' }}></th>
+                          <th style={{ width: 54, textAlign: 'center' }}></th>
                         </tr>
                       </thead>
                       <tbody>
@@ -686,16 +712,37 @@ export default function CreateClaim() {
                                 onChange={e => updRow(r.id, 'remark', e.target.value)}
                               />
                             </td>
-                            <td style={{ textAlign: 'center' }}>
+                            <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
                               <button
                                 type="button"
                                 className="btn btn-ghost btn-sm"
-                                style={{ color: 'var(--danger)', padding: 0, height: 24, width: 24, opacity: rows.length === 1 ? 0.3 : 1 }}
+                                style={{ padding: 0, height: 22, width: 22, marginRight: 2 }}
+                                title="Add Return Leg (swaps From and To)"
+                                onClick={() => {
+                                  setRows(rs => [...rs, {
+                                    id: Date.now() + Math.random(),
+                                    date: r.date,
+                                    from: r.to,
+                                    timeFrom: '',
+                                    to: r.from,
+                                    timeTo: '',
+                                    transport: r.transport,
+                                    amount: r.amount,
+                                    remark: 'Return leg'
+                                  }])
+                                }}
+                              >
+                                <RotateCcw size={11} color="var(--primary)" />
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-sm"
+                                style={{ color: 'var(--danger)', padding: 0, height: 22, width: 22, opacity: rows.length === 1 ? 0.3 : 1 }}
                                 onClick={() => rows.length > 1 && setRows(rs => rs.filter(x => x.id !== r.id))}
                                 disabled={rows.length === 1}
                                 title="Delete row"
                               >
-                                <Trash2 size={12} />
+                                <Trash2 size={11} />
                               </button>
                             </td>
                           </tr>
@@ -803,7 +850,7 @@ export default function CreateClaim() {
                             borderRadius: 'var(--radius-sm)',
                             border: `1px solid ${isSel ? 'var(--warning)' : 'var(--border)'}`,
                             background: isSel ? 'rgba(245,158,11,0.15)' : 'var(--bg-subtle)',
-                            color: isSel ? '#fff' : 'var(--text-secondary)',
+                            color: isSel ? '#b45309' : 'var(--text-secondary)',
                             fontSize: '0.7rem',
                             fontWeight: isSel ? 700 : 500,
                             cursor: 'pointer',
@@ -1302,7 +1349,7 @@ export default function CreateClaim() {
                                 borderRadius: 'var(--radius-sm)',
                                 border: `1px solid ${isSel ? 'var(--warning)' : 'var(--border)'}`,
                                 background: isSel ? 'rgba(245,158,11,0.15)' : 'var(--bg-subtle)',
-                                color: isSel ? '#fff' : 'var(--text-secondary)',
+                                color: isSel ? '#b45309' : 'var(--text-secondary)',
                                 fontSize: '0.74rem',
                                 fontWeight: isSel ? 700 : 500,
                                 cursor: 'pointer',
@@ -1927,12 +1974,14 @@ export default function CreateClaim() {
       {/* Transport autocomplete datalist */}
       <datalist id="transport-opts">
         <option value="Rickshaw" />
-        <option value="Bike / Pathao" />
         <option value="CNG" />
         <option value="Bus" />
+        <option value="Metro Rail" />
+        <option value="Bike / Pathao" />
         <option value="Uber / Car" />
         <option value="Train" />
-        <option value="Flight" />
+        <option value="Launch / Ferry" />
+        <option value="Air / Flight" />
       </datalist>
 
       {/* PDF Document Preview Modal */}

@@ -3,7 +3,8 @@ import { t } from '../i18n'
 import { motion } from 'framer-motion'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
-import { User, Check, AlertCircle, Lock, Eye, EyeOff } from 'lucide-react'
+import { User, Check, AlertCircle, Lock, Eye, EyeOff, Wallet, Smartphone } from 'lucide-react'
+import { BD_PAYMENT_METHODS } from '../utils/roles'
 
 export default function Profile() {
   const { user, profile, refreshProfile } = useAuth()
@@ -16,6 +17,9 @@ export default function Profile() {
     employeeId: '',
     designation: '',
     department: '',
+    phone: '',
+    mfsProvider: 'bkash',
+    mfsNumber: '',
   })
 
   // Password change states
@@ -31,7 +35,7 @@ export default function Profile() {
   const [showNewPw, setShowNewPw] = useState(false)
   const [showConfirmPw, setShowConfirmPw] = useState(false)
 
-  // Load existing profile from public.profiles (or fallback to metadata)
+  // Load existing profile from public.profiles
   useEffect(() => {
     if (profile) {
       setForm({
@@ -39,6 +43,9 @@ export default function Profile() {
         employeeId:   profile.employee_id   || user?.user_metadata?.employee_id   || '',
         designation:  profile.designation   || user?.user_metadata?.designation  || '',
         department:   profile.department    || user?.user_metadata?.department   || '',
+        phone:        profile.phone         || '',
+        mfsProvider:  profile.mfs_provider  || 'bkash',
+        mfsNumber:    profile.mfs_number    || '',
       })
     } else if (user?.user_metadata) {
       setForm({
@@ -46,6 +53,9 @@ export default function Profile() {
         employeeId:   user.user_metadata.employee_id   || '',
         designation:  user.user_metadata.designation  || '',
         department:   user.user_metadata.department   || '',
+        phone:        '',
+        mfsProvider:  'bkash',
+        mfsNumber:    '',
       })
     }
   }, [profile, user])
@@ -67,6 +77,9 @@ export default function Profile() {
           employee_id:   form.employeeId,
           designation:   form.designation,
           department:    form.department,
+          phone:         form.phone,
+          mfs_provider:  form.mfsProvider,
+          mfs_number:    form.mfsNumber,
           updated_at:    new Date().toISOString(),
         })
 
@@ -77,8 +90,8 @@ export default function Profile() {
         data: {
           employee_name: form.employeeName,
           employee_id:   form.employeeId,
-          designation:  form.designation,
-          department:   form.department,
+          designation:   form.designation,
+          department:    form.department,
         }
       })
 
@@ -88,8 +101,6 @@ export default function Profile() {
       }
 
       setSuccess('Profile updated successfully!')
-      
-      // Clear success message after 3 seconds
       setTimeout(() => setSuccess(''), 3000)
     } catch (e) {
       setError(e.message || 'Failed to update profile.')
@@ -117,7 +128,6 @@ export default function Profile() {
     }
 
     try {
-      // 1. Verify current password by logging in again
       const { error: verifyErr } = await supabase.auth.signInWithPassword({
         email: user?.email,
         password: pwForm.currentPassword,
@@ -126,13 +136,11 @@ export default function Profile() {
         throw new Error('Incorrect current password.')
       }
 
-      // 2. Update password
       const { error: updateErr } = await supabase.auth.updateUser({
         password: pwForm.newPassword,
       })
       if (updateErr) throw updateErr
 
-      // 3. Log out other devices
       const { error: logoutErr } = await supabase.auth.signOut({ scope: 'others' })
       if (logoutErr) throw logoutErr
 
@@ -142,8 +150,6 @@ export default function Profile() {
         newPassword: '',
         confirmPassword: '',
       })
-
-      // Clear success message after 3 seconds
       setTimeout(() => setPwSuccess(''), 3000)
     } catch (e) {
       setPwError(e.message || 'Failed to update password.')
@@ -156,11 +162,13 @@ export default function Profile() {
 
   return (
     <div className="page">
-      <div className="container" style={{ maxWidth: 640 }}>
+      <div className="container" style={{ maxWidth: 680 }}>
         
-        <div style={{ marginBottom: 32 }}>
+        <div style={{ marginBottom: 28 }}>
           <h1 style={{ fontSize: '1.75rem', fontWeight: 600, letterSpacing: '-0.03em' }}>My Profile</h1>
-          <p className="text-muted text-sm" style={{ marginTop: 4 }}>Manage your employee details for claims</p>
+          <p className="text-muted text-sm" style={{ marginTop: 4 }}>
+            Manage your employee details, contact, and reimbursement payment method
+          </p>
         </div>
 
         <motion.div className="glass" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} style={{ padding: 28 }}>
@@ -187,13 +195,13 @@ export default function Profile() {
             </div>
           )}
 
-          <form onSubmit={handleSave}>
-            <div className="grid-2" style={{ marginBottom: 16 }}>
+          <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div className="grid-2" style={{ gap: 14 }}>
               <div className="form-group">
                 <label className="form-label">Full Name *</label>
                 <input 
                   className="form-input" 
-                  placeholder="H. M. Mahmud Hasan Rafi"
+                  placeholder="e.g. Tanvir Ahmed"
                   value={form.employeeName} 
                   onChange={e => upd('employeeName', e.target.value)} 
                   required
@@ -203,19 +211,19 @@ export default function Profile() {
                 <label className="form-label">{t('Staff ID')}</label>
                 <input 
                   className="form-input" 
-                  placeholder="N/A"
+                  placeholder="e.g. EMP-101"
                   value={form.employeeId} 
                   onChange={e => upd('employeeId', e.target.value)} 
                 />
               </div>
             </div>
 
-            <div className="grid-2" style={{ marginBottom: 24 }}>
+            <div className="grid-2" style={{ gap: 14 }}>
               <div className="form-group">
                 <label className="form-label">{t('Designation')}</label>
                 <input 
                   className="form-input" 
-                  placeholder="Tester"
+                  placeholder="e.g. Area Sales Manager"
                   value={form.designation} 
                   onChange={e => upd('designation', e.target.value)} 
                 />
@@ -224,14 +232,56 @@ export default function Profile() {
                 <label className="form-label">{t('Department')}</label>
                 <input 
                   className="form-input" 
-                  placeholder="QA"
+                  placeholder="e.g. Sales & Marketing"
                   value={form.department} 
                   onChange={e => upd('department', e.target.value)} 
                 />
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
+            {/* Bangladesh Contact & MFS Payment Disbursement */}
+            <div style={{ background: 'var(--surface-sunken)', padding: 16, borderRadius: 8, marginTop: 4 }}>
+              <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Wallet size={15} color="var(--primary)" /> Reimbursement & Payment Info (Bangladesh)
+              </div>
+              <div className="rg-3" style={{ gap: 10 }}>
+                <div className="form-group">
+                  <label className="form-label">Mobile Number</label>
+                  <input
+                    className="form-input"
+                    placeholder="017xxxxxxxx"
+                    value={form.phone}
+                    onChange={e => upd('phone', e.target.value)}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Disbursement Channel</label>
+                  <select
+                    className="form-select"
+                    value={form.mfsProvider}
+                    onChange={e => upd('mfsProvider', e.target.value)}
+                  >
+                    {Object.entries(BD_PAYMENT_METHODS).map(([k, v]) => (
+                      <option key={k} value={k}>{v}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Account / MFS No.</label>
+                  <input
+                    className="form-input"
+                    placeholder="bKash / Nagad / Bank A/C"
+                    value={form.mfsNumber}
+                    onChange={e => upd('mfsNumber', e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="text-muted" style={{ fontSize: 11.5, marginTop: 6 }}>
+                Finance will disburse your approved travel claims directly to this account.
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
               <button type="submit" className="btn btn-primary" disabled={saving || !form.employeeName.trim()}>
                 {saving ? <div className="spinner" /> : <Check size={15} />}
                 {saving ? 'Saving...' : 'Save Profile'}
@@ -250,7 +300,7 @@ export default function Profile() {
             </div>
             <div>
               <div style={{ fontWeight: 600, fontSize: '1.1rem' }}>Change Password</div>
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Update your password and log out of other devices</div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Keep your account secure</div>
             </div>
           </div>
 
@@ -270,82 +320,82 @@ export default function Profile() {
             <div className="form-group" style={{ marginBottom: 16 }}>
               <label className="form-label">Current Password *</label>
               <div style={{ position: 'relative' }}>
-                <Lock size={15} style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
-                <input
+                <input 
                   type={showCurrentPw ? 'text' : 'password'}
-                  className="form-input"
-                  style={{ paddingLeft: 38, paddingRight: 42 }}
+                  className="form-input" 
                   placeholder="••••••••"
-                  value={pwForm.currentPassword}
-                  onChange={e => setPwForm(f => ({ ...f, currentPassword: e.target.value }))}
+                  value={pwForm.currentPassword} 
+                  onChange={e => setPwForm(f => ({ ...f, currentPassword: e.target.value }))} 
                   required
                 />
                 <button
                   type="button"
-                  onClick={() => setShowCurrentPw(s => !s)}
-                  style={{ position: 'absolute', right: 13, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', padding: 0 }}
+                  onClick={() => setShowCurrentPw(!showCurrentPw)}
+                  style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
                 >
-                  {showCurrentPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                  {showCurrentPw ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
 
-            <div className="grid-2" style={{ marginBottom: 24 }}>
+            <div className="grid-2" style={{ marginBottom: 20 }}>
               <div className="form-group">
                 <label className="form-label">New Password *</label>
                 <div style={{ position: 'relative' }}>
-                  <Lock size={15} style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
-                  <input
+                  <input 
                     type={showNewPw ? 'text' : 'password'}
-                    className="form-input"
-                    style={{ paddingLeft: 38, paddingRight: 42 }}
-                    placeholder="••••••••"
-                    value={pwForm.newPassword}
-                    onChange={e => setPwForm(f => ({ ...f, newPassword: e.target.value }))}
+                    className="form-input" 
+                    placeholder="Min 6 characters"
+                    value={pwForm.newPassword} 
+                    onChange={e => setPwForm(f => ({ ...f, newPassword: e.target.value }))} 
                     required
                   />
                   <button
                     type="button"
-                    onClick={() => setShowNewPw(s => !s)}
-                    style={{ position: 'absolute', right: 13, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', padding: 0 }}
+                    onClick={() => setShowNewPw(!showNewPw)}
+                    style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
                   >
-                    {showNewPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                    {showNewPw ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
               </div>
+
               <div className="form-group">
                 <label className="form-label">Confirm New Password *</label>
                 <div style={{ position: 'relative' }}>
-                  <Lock size={15} style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
-                  <input
+                  <input 
                     type={showConfirmPw ? 'text' : 'password'}
-                    className="form-input"
-                    style={{ paddingLeft: 38, paddingRight: 42 }}
-                    placeholder="••••••••"
-                    value={pwForm.confirmPassword}
-                    onChange={e => setPwForm(f => ({ ...f, confirmPassword: e.target.value }))}
+                    className="form-input" 
+                    placeholder="Repeat new password"
+                    value={pwForm.confirmPassword} 
+                    onChange={e => setPwForm(f => ({ ...f, confirmPassword: e.target.value }))} 
                     required
                   />
                   <button
                     type="button"
-                    onClick={() => setShowConfirmPw(s => !s)}
-                    style={{ position: 'absolute', right: 13, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', padding: 0 }}
+                    onClick={() => setShowConfirmPw(!showConfirmPw)}
+                    style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
                   >
-                    {showConfirmPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                    {showConfirmPw ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
-              <button type="submit" className="btn btn-primary" disabled={pwSaving || !pwForm.currentPassword.trim() || !pwForm.newPassword.trim() || !pwForm.confirmPassword.trim()}>
-                {pwSaving ? <div className="spinner" /> : <Check size={15} />}
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button 
+                type="submit" 
+                className="btn btn-primary" 
+                disabled={pwSaving || !pwForm.currentPassword || !pwForm.newPassword || !pwForm.confirmPassword}
+              >
+                {pwSaving ? <div className="spinner" /> : <Lock size={15} />}
                 {pwSaving ? 'Updating...' : 'Update Password'}
               </button>
             </div>
           </form>
 
         </motion.div>
+
       </div>
     </div>
   )

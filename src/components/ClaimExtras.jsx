@@ -65,7 +65,7 @@ export default function ClaimExtras({ value, onChange, receipts, setReceipts, po
   const sel = { ...inp, padding: '0 28px 0 8px' }
 
   return (
-    <div className="claim-extras" style={{ display: 'grid', gridTemplateColumns: 'minmax(200px,1fr) minmax(220px,1.1fr) minmax(300px,1.6fr)', gap: 10, marginTop: 8 }}>
+    <div className="claim-extras rg-extras" style={{ marginTop: 8 }}>
       <div style={box}>
         <div style={head}><Car size={13} />{t('Mileage')}</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>

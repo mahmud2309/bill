@@ -183,7 +183,7 @@ export default function EditClaimModal({ claim, onClose, onSuccess }) {
         </div>
 
         {/* Meals & Advance */}
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 20, marginBottom: 24 }}>
+        <div className="rg-split" style={{ marginBottom: 24 }}>
           <div className="form-group" style={{ padding: '16px 20px', background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <label className="form-label" style={{ marginBottom: 0 }}>Meals & Allowances</label>

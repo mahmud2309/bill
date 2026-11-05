@@ -8,8 +8,9 @@ import { useAuth } from '../contexts/AuthContext'
 import { generateClaimPDF } from '../utils/pdfGenerator'
 import PDFPreviewModal from './PDFPreviewModal'
 import {
-  Users, FileText, Search, CreditCard, ThumbsUp, LogOut, CheckCircle, FileDown, Edit2, Clock, Banknote, RefreshCw, AlertCircle, Trash2
+  Users, FileText, Search, CreditCard, ThumbsUp, LogOut, CheckCircle, FileDown, Edit2, Clock, Banknote, RefreshCw, AlertCircle, Trash2, Wallet
 } from 'lucide-react'
+import { BD_PAYMENT_METHODS } from '../utils/roles'
 import EditClaimModal from './EditClaimModal'
 import HistoryDrawer from './HistoryDrawer'
 import { exportCSV, exportXLSX, CLAIM_COLUMNS } from '../utils/exportData'
@@ -25,7 +26,7 @@ const STATUS = {
 const TABS = ['all', 'pending', 'approved', 'paid']
 
 export default function AdminDashboard() {
-  const { user, isAdmin } = useAuth()
+  const { user, org, isAdmin } = useAuth()
   const [claims, setClaims]     = useState([])
   const [profiles, setProfiles] = useState({})
   const [previewingPDF, setPreviewingPDF] = useState(null)
@@ -38,6 +39,43 @@ export default function AdminDashboard() {
   const [error, setError]       = useState('')
   const [editingClaim, setEditingClaim] = useState(null)
   const [viewingHistory, setViewingHistory] = useState(null)
+  const [payingClaim, setPayingClaim] = useState(null)
+  const [payForm, setPayForm] = useState({ method: 'bkash', reference: '' })
+
+  const openPaymentModal = (c) => {
+    const p = profiles[c.user_id]
+    setPayingClaim(c)
+    setPayForm({
+      method: p?.mfs_provider || 'bkash',
+      reference: p?.mfs_number ? `Sent to ${p.mfs_number}` : ''
+    })
+  }
+
+  const confirmDisbursement = async (e) => {
+    e.preventDefault()
+    if (!payingClaim) return
+    setActing(payingClaim.id + 'paid')
+    setError('')
+
+    const { error: err } = await supabase.rpc('mark_claim_paid', {
+      p_claim_id: payingClaim.id,
+      p_payment_method: payForm.method,
+      p_payment_reference: payForm.reference || null,
+    })
+
+    if (err) {
+      setError(err.message)
+    } else {
+      setClaims(cs => cs.map(c => c.id === payingClaim.id ? {
+        ...c,
+        status: 'paid',
+        payment_method: payForm.method,
+        payment_reference: payForm.reference
+      } : c))
+      setPayingClaim(null)
+    }
+    setActing(null)
+  }
 
   const load = async () => {
     setLoading(true)
@@ -122,8 +160,12 @@ export default function AdminDashboard() {
     dinner:       c.dinner       || 0,
     advanceBill:  c.advance_bill || 0,
     extra_costs:  c.extra_costs  || [],
+    mileage_amount: c.mileage_amount || 0,
+    status:       c.status,
+    payment_method: c.payment_method,
+    payment_reference: c.payment_reference,
     notes:        c.notes,
-  })
+  }, false, org)
 
   const filtered = claims.filter(c => {
     const okTab    = tab === 'all' || c.status === tab
@@ -155,13 +197,13 @@ export default function AdminDashboard() {
       <div className="container">
 
         {/* Header */}
-        <div className="flex items-center justify-between" style={{ marginBottom: 32 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, flexWrap: 'wrap', gap: 14 }}>
           <div>
             <h1 style={{ fontSize: '1.75rem', fontWeight: 600, letterSpacing: '-0.03em' }}>{t('All claims')}</h1>
             <p className="text-muted text-sm" style={{ marginTop: 4 }}>Every claim in your organization · approve the current step or mark approved claims as paid</p>
           </div>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-            <div className="glass" style={{ display: 'flex', padding: 4, borderRadius: 8, marginRight: 8 }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <div className="glass" style={{ display: 'flex', padding: 3, borderRadius: 8 }}>
               <button className={`btn btn-sm ${view === 'claims' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setView('claims')}>
                 Claims
               </button>
@@ -184,7 +226,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Stat cards */}
-        <div className="grid-4" style={{ marginBottom: 28 }}>
+        <div className="rg-4" style={{ marginBottom: 28 }}>
           {statCards.map((card, i) => (
             <motion.div key={card.label} className="glass" style={{ padding: 20 }}
               initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}>
@@ -286,7 +328,7 @@ export default function AdminDashboard() {
                                 {isPending && (
                                   <button
                                     className="btn btn-sm"
-                                    style={{ background: 'rgba(16,185,129,0.12)', color: '#34d399', border: '1px solid rgba(16,185,129,0.25)', gap: 5 }}
+                                    style={{ background: 'rgba(16,185,129,0.12)', color: '#047857', border: '1px solid rgba(16,185,129,0.3)', fontWeight: 600, gap: 5 }}
                                     onClick={() => updateStatus(c.id, 'approved')}
                                     disabled={acting === c.id + 'approved'}
                                     title="Approve"
@@ -300,10 +342,10 @@ export default function AdminDashboard() {
                                 {isApproved && (
                                   <button
                                     className="btn btn-sm"
-                                    style={{ background: 'rgba(6,182,212,0.12)', color: '#22d3ee', border: '1px solid rgba(6,182,212,0.25)', gap: 5 }}
-                                    onClick={() => updateStatus(c.id, 'paid')}
+                                    style={{ background: 'rgba(2,132,199,0.12)', color: '#0284c7', border: '1px solid rgba(2,132,199,0.3)', fontWeight: 600, gap: 5 }}
+                                    onClick={() => openPaymentModal(c)}
                                     disabled={acting === c.id + 'paid'}
-                                    title="Mark as Paid"
+                                    title="Mark as Paid & Disburse"
                                   >
                                     {acting === c.id + 'paid'
                                       ? <div className="spinner" style={{ width: 12, height: 12 }} />
@@ -481,6 +523,69 @@ export default function AdminDashboard() {
       {editingClaim && <EditClaimModal claim={editingClaim} onClose={() => setEditingClaim(null)} onSuccess={() => { setEditingClaim(null); load(); }} />}
       {viewingHistory && <HistoryDrawer claim={viewingHistory} onClose={() => setViewingHistory(null)} />}
       {previewingPDF && <PDFPreviewModal claim={previewingPDF} onClose={() => setPreviewingPDF(null)} />}
+
+      {/* Payment Disbursement Modal */}
+      {payingClaim && (
+        <div className="pdf-modal-backdrop" onClick={() => setPayingClaim(null)}>
+          <div
+            className="card"
+            style={{ width: '100%', maxWidth: 440, margin: 'auto', padding: 24 }}
+            onClick={e => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+              <div>
+                <h2 style={{ fontSize: 17, fontWeight: 700 }}>Disburse Payment</h2>
+                <p className="text-muted text-sm">
+                  {payingClaim.employee_name || 'Staff'} · Due: {formatBDT(payingClaim.due_amount)}
+                </p>
+              </div>
+              <button className="btn btn-ghost btn-sm" onClick={() => setPayingClaim(null)}>✕</button>
+            </div>
+
+            {profiles[payingClaim.user_id]?.mfs_number && (
+              <div style={{ background: 'var(--surface-sunken)', padding: '10px 12px', borderRadius: 6, marginBottom: 14, fontSize: 12.5 }}>
+                <span className="text-muted">Employee Account: </span>
+                <strong>{BD_PAYMENT_METHODS[profiles[payingClaim.user_id]?.mfs_provider] || profiles[payingClaim.user_id]?.mfs_provider}: </strong>
+                <span>{profiles[payingClaim.user_id]?.mfs_number}</span>
+              </div>
+            )}
+
+            <form onSubmit={confirmDisbursement} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div className="form-group">
+                <label className="form-label">Payment Channel *</label>
+                <select
+                  className="form-select"
+                  value={payForm.method}
+                  onChange={e => setPayForm({ ...payForm, method: e.target.value })}
+                >
+                  {Object.entries(BD_PAYMENT_METHODS).map(([k, v]) => (
+                    <option key={k} value={k}>{v}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Payment Reference / TrxID</label>
+                <input
+                  className="form-input"
+                  placeholder="e.g. bKash TrxID: 9X87KL2M or Chq #1049"
+                  value={payForm.reference}
+                  onChange={e => setPayForm({ ...payForm, reference: e.target.value })}
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 8 }}>
+                <button type="button" className="btn btn-secondary" onClick={() => setPayingClaim(null)}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={acting === payingClaim.id + 'paid'}>
+                  {acting === payingClaim.id + 'paid' ? <div className="spinner" /> : 'Confirm Payment'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

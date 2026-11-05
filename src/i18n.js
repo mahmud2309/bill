@@ -54,6 +54,7 @@ const BN = {
   'Pending reimbursement': 'অপেক্ষমাণ পরিশোধ', 'Approved (awaiting payment)': 'অনুমোদিত (পরিশোধের অপেক্ষায়)',
   'Claims this month': 'এই মাসের দাবি', 'Open': 'চলমান', 'View all claims': 'সব দাবি দেখুন', 'Submitted': 'জমা দেওয়া হয়েছে',
   'Line manager': 'লাইন ম্যানেজার', 'Finance': 'ফাইন্যান্স', 'Flagged by policy': 'নীতিতে চিহ্নিত',
+  'Team & Permissions': 'টিম ও পারমিশন', 'Platform SaaS': 'প্ল্যাটফর্ম সাস', 'Disburse Payment': 'পেমেন্ট প্রদান', 'Confirm Payment': 'পেমেন্ট নিশ্চিত করুন',
 }
 const DICTS = { bn: BN }
 let lang = (typeof localStorage !== 'undefined' && localStorage.getItem('billflow.lang')) || 'en'

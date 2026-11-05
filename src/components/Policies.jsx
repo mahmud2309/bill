@@ -66,7 +66,7 @@ export default function Policies() {
             <div className="card-title">{edit.id ? 'Edit policy' : 'New policy'}</div>
             <button type="button" className="btn btn-ghost btn-sm" style={{ marginLeft: 'auto' }} onClick={() => setEdit(null)}><X size={14} /></button>
           </div>
-          <div className="grid-4">
+          <div className="rg-4">
             <div className="form-group"><label className="form-label">{t('Name')}</label><input className="form-input" required value={edit.name} onChange={e => setEdit({ ...edit, name: e.target.value })} placeholder="Outstation · E-3" /></div>
             <div className="form-group"><label className="form-label">Grade (blank = any)</label><input className="form-input" value={edit.grade || ''} onChange={e => setEdit({ ...edit, grade: e.target.value })} placeholder="E-3" /></div>
             <div className="form-group"><label className="form-label">{t('City tier')}</label>
@@ -74,7 +74,7 @@ export default function Policies() {
             <div className="form-group"><label className="form-label">{t('Trip type')}</label>
               <select className="form-select" value={edit.trip_type || ''} onChange={e => setEdit({ ...edit, trip_type: e.target.value })}><option value="">{t('Any')}</option>{Object.entries(TRIP_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
           </div>
-          <div className="grid-4" style={{ marginTop: 14 }}>
+          <div className="rg-4" style={{ marginTop: 14 }}>
             {CAPS.map(([k, l]) => (
               <div className="form-group" key={k}><label className="form-label">{l} (৳)</label>
                 <input className="form-input" type="number" min="0" step="0.01" value={edit[k] ?? ''} onChange={e => setEdit({ ...edit, [k]: e.target.value })} placeholder="No cap" /></div>

@@ -46,14 +46,15 @@ export default function AuditLog() {
       {error && <div className="alert alert-error" style={{ marginBottom: 16 }}><AlertCircle size={15} />{error}</div>}
       <div className="card" style={{ overflow: 'hidden' }}>
         <form className="card-head" style={{ gap: 8, flexWrap: 'wrap' }} onSubmit={e => { e.preventDefault(); setPage(0); load() }}>
-          <select className="form-select" style={{ width: 200, height: 34 }} value={table} onChange={e => { setPage(0); setTable(e.target.value) }} aria-label={t('Table')}>
+          <select className="form-select" style={{ minWidth: 140, flex: '1 1 180px', height: 34 }} value={table} onChange={e => { setPage(0); setTable(e.target.value) }} aria-label={t('Table')}>
             <option value="">{t('All')}</option>{TABLES.map(x => <option key={x} value={x}>{x}</option>)}
           </select>
-          <div style={{ position: 'relative' }}><Search size={13} style={{ position: 'absolute', left: 9, top: 11, color: 'var(--text-muted)' }} />
-            <input className="form-input" style={{ paddingLeft: 28, height: 34, width: 240 }} placeholder="Filter by email" value={who} onChange={e => setWho(e.target.value)} /></div>
-          <span style={{ flex: 1 }} />
-          <button type="button" className="btn btn-secondary btn-sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}>{t('Previous')}</button>
-          <button type="button" className="btn btn-secondary btn-sm" disabled={rows.length < PAGE} onClick={() => setPage(p => p + 1)}>{t('Next')}</button>
+          <div style={{ position: 'relative', minWidth: 180, flex: '1 1 200px' }}><Search size={13} style={{ position: 'absolute', left: 9, top: 11, color: 'var(--text-muted)' }} />
+            <input className="form-input" style={{ paddingLeft: 28, height: 34, width: '100%' }} placeholder="Filter by email" value={who} onChange={e => setWho(e.target.value)} /></div>
+          <div style={{ display: 'flex', gap: 6, marginLeft: 'auto' }}>
+            <button type="button" className="btn btn-secondary btn-sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}>{t('Previous')}</button>
+            <button type="button" className="btn btn-secondary btn-sm" disabled={rows.length < PAGE} onClick={() => setPage(p => p + 1)}>{t('Next')}</button>
+          </div>
         </form>
         {loading ? <div style={{ padding: 40, display: 'grid', placeItems: 'center' }}><div className="spinner" /></div> : (
           <div style={{ overflowX: 'auto' }}>
