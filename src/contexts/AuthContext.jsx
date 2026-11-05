@@ -192,7 +192,8 @@ export function AuthProvider({ children }) {
   const canManagePolicies = isAdmin || isSuperAdmin || role === 'finance' || !!perms.can_manage_policies
   
   const hasOrg = !!profile?.org_id || isSuperAdmin
-  const isSuspended = (profile && profile.is_active === false) || (org && org.is_active === false)
+  // SuperAdmin is master platform owner and is never suspended by a tenant's inactive status
+  const isSuspended = !isSuperAdmin && ((profile && profile.is_active === false) || (org && org.is_active === false))
   const enabledModules = org?.enabled_modules || { travel_requests: true, advances: true, mileage: true }
 
   return (

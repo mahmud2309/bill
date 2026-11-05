@@ -359,8 +359,8 @@ begin
 
   -- 2. Seed default starter TA/DA policy for Bangladesh
   insert into public.travel_policies (
-    org_id, name, trip_type, max_breakfast, max_lunch, max_dinner,
-    max_per_diem, max_hotel_night, per_km_rate, max_total_claim, active
+    org_id, name, trip_type, breakfast_cap, lunch_cap, dinner_cap,
+    per_diem_cap, hotel_cap, per_km_rate, max_claim_total, active
   ) values (
     v_org_id, 'Standard Bangladesh TA/DA', 'outstation',
     150, 350, 450, 950, 2500, 15, 50000, true

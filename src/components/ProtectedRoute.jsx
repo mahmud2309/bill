@@ -11,7 +11,8 @@ export default function ProtectedRoute({ children, roles, requireCanCreateBill, 
   if (loading) return <FullPageSpinner />
   if (!user) return <Navigate to={`/login${search}`} replace />
 
-  if (isSuspended) {
+  // SuperAdmin and the master /platform panel are never blocked by tenant suspension
+  if (isSuspended && !isSuperAdmin && pathname !== '/platform') {
     return (
       <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
         <div className="card" style={{ maxWidth: 480, padding: 32 }}>
