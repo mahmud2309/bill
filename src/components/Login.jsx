@@ -11,10 +11,12 @@ import {
 } from 'lucide-react'
 
 export default function Login() {
-  const { signIn } = useAuth()
+  const { signIn, loginWithToken } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const companySlug = params.get('company')
+  const loginToken = params.get('token')
+  const redirectParam = params.get('redirect')
 
   const [companyInfo, setCompanyInfo] = useState(null)
   const [companyLoading, setCompanyLoading] = useState(!!companySlug)
@@ -23,6 +25,7 @@ export default function Login() {
   const [showPw, setShowPw] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [tokenAuthenticating, setTokenAuthenticating] = useState(!!loginToken)
 
   useEffect(() => {
     if (!companySlug) return
@@ -33,6 +36,30 @@ export default function Login() {
       }
     })
   }, [companySlug])
+
+  useEffect(() => {
+    if (!loginToken) return
+    let active = true
+
+    const doTokenLogin = async () => {
+      setTokenAuthenticating(true)
+      setError('')
+      try {
+        const res = await loginWithToken(loginToken, redirectParam)
+        if (active && res?.redirectTo) {
+          navigate(res.redirectTo)
+        }
+      } catch (err) {
+        if (active) {
+          setError(err.message || 'Failed to authenticate via login link')
+          setTokenAuthenticating(false)
+        }
+      }
+    }
+
+    doTokenLogin()
+    return () => { active = false }
+  }, [loginToken, redirectParam])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -103,56 +130,66 @@ export default function Login() {
             </AnimatePresence>
           </div>
 
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div className="form-group">
-              <label className="form-label">{t('Work email')}</label>
-              <div style={{ position: 'relative' }}>
-                <Mail size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
-                <input
-                  type="email"
-                  className="form-input"
-                  style={{ paddingLeft: 36, paddingTop: 10, paddingBottom: 10 }}
-                  placeholder="you@company.com"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  required
-                  autoComplete="email"
-                />
-              </div>
+          {tokenAuthenticating ? (
+            <div style={{ textAlign: 'center', padding: '36px 16px', background: 'var(--surface-sunken)', borderRadius: 12, border: '1px solid var(--border)' }}>
+              <div className="spinner" style={{ width: 30, height: 30, margin: '0 auto 16px' }} />
+              <div style={{ fontWeight: 600, fontSize: 15 }}>Authenticating via Login Link...</div>
+              <p className="text-muted text-sm" style={{ marginTop: 6 }}>
+                Verifying secure credentials and loading workspace.
+              </p>
             </div>
-
-            <div className="form-group">
-              <label className="form-label">{t('Password')}</label>
-              <div style={{ position: 'relative' }}>
-                <Lock size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
-                <input
-                  type={showPw ? 'text' : 'password'}
-                  className="form-input"
-                  style={{ paddingLeft: 36, paddingRight: 40, paddingTop: 10, paddingBottom: 10 }}
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  required
-                  autoComplete="current-password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPw(s => !s)}
-                  aria-label={showPw ? 'Hide password' : 'Show password'}
-                  style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', padding: 0 }}
-                >
-                  {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
-                </button>
+          ) : (
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div className="form-group">
+                <label className="form-label">{t('Work email')}</label>
+                <div style={{ position: 'relative' }}>
+                  <Mail size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
+                  <input
+                    type="email"
+                    className="form-input"
+                    style={{ paddingLeft: 36, paddingTop: 10, paddingBottom: 10 }}
+                    placeholder="you@company.com"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    required
+                    autoComplete="email"
+                  />
+                </div>
               </div>
-            </div>
 
-            <button type="submit" className="btn btn-primary btn-lg w-full" style={{ justifyContent: 'center', marginTop: 8 }} disabled={loading}>
-              {loading
-                ? <div className="spinner" />
-                : <>Sign in <ArrowRight size={15} /></>
-              }
-            </button>
-          </form>
+              <div className="form-group">
+                <label className="form-label">{t('Password')}</label>
+                <div style={{ position: 'relative' }}>
+                  <Lock size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
+                  <input
+                    type={showPw ? 'text' : 'password'}
+                    className="form-input"
+                    style={{ paddingLeft: 36, paddingRight: 40, paddingTop: 10, paddingBottom: 10 }}
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    required
+                    autoComplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPw(s => !s)}
+                    aria-label={showPw ? 'Hide password' : 'Show password'}
+                    style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', padding: 0 }}
+                  >
+                    {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" className="btn btn-primary btn-lg w-full" style={{ justifyContent: 'center', marginTop: 8 }} disabled={loading}>
+                {loading
+                  ? <div className="spinner" />
+                  : <>Sign in <ArrowRight size={15} /></>
+                }
+              </button>
+            </form>
+          )}
 
           <div style={{ marginTop: 24, padding: 12, background: 'var(--surface-sunken)', borderRadius: 8, fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>
             Need access or forgot your password? Please contact your company's administrator to create your account or reset credentials.

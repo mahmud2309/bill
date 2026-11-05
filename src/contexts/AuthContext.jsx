@@ -9,6 +9,14 @@ export function AuthProvider({ children }) {
   const [org, setOrg]         = useState(null)
   const [loading, setLoading] = useState(true)
   const [profileLoading, setProfileLoading] = useState(false)
+  const [switchStack, setSwitchStack] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('billflow_switch_stack')
+      return saved ? JSON.parse(saved) : []
+    } catch {
+      return []
+    }
+  })
 
   const fetchProfile = async (uid) => {
     if (!uid) { 
@@ -58,7 +66,113 @@ export function AuthProvider({ children }) {
 
   const signIn  = (email, password) => supabase.auth.signInWithPassword({ email, password })
   const signUp  = (email, password) => supabase.auth.signUp({ email, password })
-  const signOut = () => supabase.auth.signOut()
+  const signOut = () => {
+    sessionStorage.removeItem('billflow_switch_stack')
+    setSwitchStack([])
+    return supabase.auth.signOut()
+  }
+
+  const loginWithToken = async (token, redirectOverride = null, switchMeta = null) => {
+    if (!token) throw new Error('Missing login token')
+    setProfileLoading(true)
+
+    try {
+      // If switching from an existing session, preserve return link
+      if (switchMeta && user) {
+        let returnToken = null
+        try {
+          const { data: retTkn, error: retErr } = await supabase.rpc('create_self_return_link', {
+            p_redirect: switchMeta.returnPath || '/dashboard'
+          })
+          if (!retErr && retTkn) returnToken = retTkn
+        } catch (e) {
+          console.warn('Failed to create self return token:', e)
+        }
+
+        const newEntry = {
+          fromRole: switchMeta.fromRole || (isSuperAdmin ? 'SuperAdmin' : isAdmin ? 'Company Admin' : 'Admin'),
+          fromName: switchMeta.fromName || profile?.employee_name || 'Admin',
+          fromEmail: profile?.email || user.email,
+          returnToken: returnToken,
+          returnPath: switchMeta.returnPath || (isSuperAdmin ? '/platform' : '/team')
+        }
+
+        const nextStack = [...switchStack, newEntry]
+        setSwitchStack(nextStack)
+        sessionStorage.setItem('billflow_switch_stack', JSON.stringify(nextStack))
+      }
+
+      // Step 1: Consume login token
+      const { data: creds, error: rpcErr } = await supabase.rpc('consume_login_link', { p_token: token.trim() })
+      if (rpcErr) throw rpcErr
+      if (!creds?.email || !creds?.secret) throw new Error('Invalid login credentials returned')
+
+      // Step 2: Sign in with credentials
+      const { data: authData, error: authErr } = await supabase.auth.signInWithPassword({
+        email: creds.email,
+        password: creds.secret
+      })
+      if (authErr) throw authErr
+
+      // Step 3: If temporary handshake was used, finalize and restore original password
+      if (creds.restore_needed) {
+        try {
+          await supabase.rpc('finalize_login_link', { p_token: token.trim() })
+        } catch (e) {
+          console.warn('Finalize login link warning:', e)
+        }
+      }
+
+      // Step 4: Refresh target profile
+      const targetUid = authData?.user?.id
+      const p = await fetchProfile(targetUid)
+
+      const targetPath = redirectOverride || creds.redirect_to || '/dashboard'
+      return { success: true, redirectTo: targetPath, profile: p }
+    } finally {
+      setProfileLoading(false)
+    }
+  }
+
+  const returnToPreviousAccount = async () => {
+    if (!switchStack || switchStack.length === 0) return null
+    setProfileLoading(true)
+
+    try {
+      const entry = switchStack[switchStack.length - 1]
+      const nextStack = switchStack.slice(0, -1)
+      setSwitchStack(nextStack)
+      if (nextStack.length > 0) {
+        sessionStorage.setItem('billflow_switch_stack', JSON.stringify(nextStack))
+      } else {
+        sessionStorage.removeItem('billflow_switch_stack')
+      }
+
+      if (entry.returnToken) {
+        const { data: creds, error: rpcErr } = await supabase.rpc('consume_login_link', { p_token: entry.returnToken.trim() })
+        if (rpcErr) throw rpcErr
+        const { data: authData, error: authErr } = await supabase.auth.signInWithPassword({
+          email: creds.email,
+          password: creds.secret
+        })
+        if (authErr) throw authErr
+        if (creds.restore_needed) {
+          try {
+            await supabase.rpc('finalize_login_link', { p_token: entry.returnToken.trim() })
+          } catch (e) {
+            console.warn('Finalize login link warning:', e)
+          }
+        }
+        await fetchProfile(authData?.user?.id)
+        return { redirectTo: entry.returnPath || '/dashboard' }
+      } else {
+        await signOut()
+        return { redirectTo: '/login' }
+      }
+    } finally {
+      setProfileLoading(false)
+    }
+  }
 
   const refreshProfile = () => fetchProfile(user?.id)
 
@@ -87,6 +201,7 @@ export function AuthProvider({ children }) {
       isSuperAdmin, isAdmin, isFinance, isManager,
       canCreateBill, canApprove, canDisburse, canManageAdvances, canViewAnalytics, canManagePolicies,
       hasOrg, isSuspended, enabledModules,
+      switchStack, loginWithToken, returnToPreviousAccount,
       loading: loading || profileLoading,
       signIn, signUp, signOut, refreshProfile
     }}>

@@ -328,8 +328,9 @@ function MobileBottomNav({ onOpenMenu }) {
 }
 
 function AppLayout() {
-  const { user, profile, hasOrg, isSuperAdmin, canCreateBill } = useAuth()
+  const { user, profile, hasOrg, isSuperAdmin, canCreateBill, switchStack, returnToPreviousAccount, role } = useAuth()
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const [drawerOpen, setDrawerOpen] = useState(false)
 
   // Close drawer whenever route changes
@@ -365,11 +366,72 @@ function AppLayout() {
 
   const name = profile?.employee_name || user?.email?.split('@')[0] || 'User'
   const initials = name.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'U'
+  const currentSwitch = switchStack && switchStack.length > 0 ? switchStack[switchStack.length - 1] : null
 
   return (
     <div className="app-shell">
       <Sidebar />
       <main className="app-main">
+        {/* Top Session Switch Banner when switched via login link */}
+        {currentSwitch && (
+          <div style={{
+            background: 'linear-gradient(90deg, #312e81 0%, #4338ca 100%)',
+            color: '#ffffff',
+            padding: '8px 18px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            fontSize: 13,
+            fontWeight: 500,
+            boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
+            zIndex: 120,
+            position: 'sticky',
+            top: 0
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                background: 'rgba(255,255,255,0.22)',
+                padding: '2px 8px',
+                borderRadius: 999,
+                fontSize: 10.5,
+                fontWeight: 700,
+                letterSpacing: '0.03em',
+                textTransform: 'uppercase'
+              }}>
+                Login Link Active
+              </span>
+              <span>
+                Viewing as <strong>{profile?.employee_name || user?.email}</strong> ({ROLE_LABELS[role] || role})
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await returnToPreviousAccount()
+                if (res?.redirectTo) navigate(res.redirectTo)
+              }}
+              className="btn btn-sm"
+              style={{
+                background: '#ffffff',
+                color: '#312e81',
+                fontWeight: 600,
+                border: 'none',
+                padding: '4px 12px',
+                fontSize: 12,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+                borderRadius: 6
+              }}
+            >
+              ← Back to {currentSwitch.fromName || currentSwitch.fromRole || 'Admin'}
+            </button>
+          </div>
+        )}
+
         {/* Desktop Sticky Header */}
         <header className="topbar">
           <span className="topbar-crumb">BillFlow</span>

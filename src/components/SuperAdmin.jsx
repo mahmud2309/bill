@@ -1,19 +1,23 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import {
   Building2, Plus, Copy, Check, ShieldCheck, Users,
-  FileText, ExternalLink, Power, AlertCircle, Sparkles
+  FileText, ExternalLink, Power, AlertCircle, Sparkles,
+  LogIn, Link as LinkIcon
 } from 'lucide-react'
 
 export default function SuperAdmin() {
-  const { user } = useAuth()
+  const { user, profile, loginWithToken } = useAuth()
+  const navigate = useNavigate()
   const [tenants, setTenants] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [switchingId, setSwitchingId] = useState('')
   const [copiedId, setCopiedId] = useState('')
 
   // Form for new tenant
@@ -63,7 +67,7 @@ export default function SuperAdmin() {
     setCreatedTenant(null)
 
     try {
-      const { data, error: err } = await supabase.rpc('super_create_tenant', {
+      const { data: orgId, error: err } = await supabase.rpc('super_create_tenant', {
         p_company_name: form.companyName,
         p_slug: form.slug,
         p_address: form.address,
@@ -74,12 +78,22 @@ export default function SuperAdmin() {
       })
       if (err) throw err
 
+      let adminToken = null
+      try {
+        const { data: linkRes } = await supabase.rpc('super_get_tenant_admin_link', { p_org_id: orgId })
+        adminToken = linkRes?.token
+      } catch (e) {
+        console.warn('Could not retrieve new admin token:', e)
+      }
+
       const handoverInfo = {
         companyName: form.companyName,
         slug: form.slug,
         loginUrl: `${window.location.origin}/login?company=${form.slug}`,
+        directLoginUrl: adminToken ? `${window.location.origin}/login?company=${form.slug}&token=${adminToken}` : null,
         adminEmail: form.adminEmail,
         adminPassword: form.adminPassword,
+        adminToken
       }
       setCreatedTenant(handoverInfo)
       setNotice(`Fresh system "${form.companyName}" provisioned successfully!`)
@@ -97,6 +111,49 @@ export default function SuperAdmin() {
       setError(err.message || 'Failed to provision company workspace.')
     } finally {
       setBusy(false)
+    }
+  }
+
+  const handleLoginAsTenantAdmin = async (t) => {
+    setError('')
+    setNotice('')
+    setSwitchingId(t.id)
+
+    try {
+      let token = t.admin_login_token
+      if (!token) {
+        const { data: linkRes, error: linkErr } = await supabase.rpc('super_get_tenant_admin_link', { p_org_id: t.id })
+        if (linkErr) throw linkErr
+        token = linkRes?.token
+      }
+      if (!token) throw new Error('No login token available for this workspace')
+
+      await loginWithToken(token, '/dashboard', {
+        fromRole: 'SuperAdmin',
+        fromName: profile?.employee_name || 'Platform Super Admin',
+        fromEmail: profile?.email || user.email,
+        returnPath: '/platform'
+      })
+      navigate('/dashboard')
+    } catch (err) {
+      setError(err.message || 'Failed to sign in as Company Admin')
+    } finally {
+      setSwitchingId('')
+    }
+  }
+
+  const handleCopyAdminLink = async (t) => {
+    try {
+      let token = t.admin_login_token
+      if (!token) {
+        const { data: linkRes, error: linkErr } = await supabase.rpc('super_get_tenant_admin_link', { p_org_id: t.id })
+        if (linkErr) throw linkErr
+        token = linkRes?.token
+      }
+      const directUrl = `${window.location.origin}/login?company=${t.slug || ''}&token=${token}`
+      copyToClipboard(directUrl, 'admin_link_' + t.id)
+    } catch (err) {
+      setError(err.message || 'Failed to generate Admin Login Link')
     }
   }
 
@@ -180,18 +237,35 @@ export default function SuperAdmin() {
               <button
                 className="btn btn-secondary btn-sm"
                 onClick={() => {
-                  const text = `🎉 Welcome to your new BillFlow Workspace!\nCompany: ${createdTenant.companyName}\nLogin URL: ${createdTenant.loginUrl}\nAdmin Email: ${createdTenant.adminEmail}\nAdmin Password: ${createdTenant.adminPassword}\n\nYou can now sign in, create your employees, and set custom permissions!`
+                  const directPart = createdTenant.directLoginUrl ? `\n1-Click Direct Admin Login: ${createdTenant.directLoginUrl}` : ''
+                  const text = `🎉 Welcome to your new BillFlow Workspace!\nCompany: ${createdTenant.companyName}\nLogin URL: ${createdTenant.loginUrl}${directPart}\nAdmin Email: ${createdTenant.adminEmail}\nAdmin Password: ${createdTenant.adminPassword}\n\nYou can now sign in, create your employees, and set custom permissions!`
                   copyToClipboard(text, 'handover')
                 }}
               >
                 {copiedId === 'handover' ? <Check size={14} color="#10B981" /> : <Copy size={14} />} Copy All for WhatsApp/Email
               </button>
             </div>
-            <div className="grid-3" style={{ gap: 12 }}>
+            <div className="rg-4" style={{ gap: 12 }}>
               <div style={{ background: '#ffffff', padding: '10px 14px', borderRadius: 6, border: '1px solid var(--border)' }}>
                 <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Workspace Link</div>
                 <div style={{ fontWeight: 600, fontSize: 13, wordBreak: 'break-all' }}>{createdTenant.loginUrl}</div>
               </div>
+              {createdTenant.directLoginUrl && (
+                <div style={{ background: '#ffffff', padding: '10px 14px', borderRadius: 6, border: '1px solid var(--border)' }}>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>1-Click Login Link</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                    <span style={{ fontSize: 12, color: 'var(--primary)', fontWeight: 600 }}>Active link ready</span>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      style={{ padding: '2px 6px' }}
+                      onClick={() => copyToClipboard(createdTenant.directLoginUrl, 'handover_direct')}
+                    >
+                      {copiedId === 'handover_direct' ? <Check size={12} color="#10B981" /> : <Copy size={12} />}
+                    </button>
+                  </div>
+                </div>
+              )}
               <div style={{ background: '#ffffff', padding: '10px 14px', borderRadius: 6, border: '1px solid var(--border)' }}>
                 <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Admin Email</div>
                 <div style={{ fontWeight: 600, fontSize: 13 }}>{createdTenant.adminEmail}</div>
@@ -223,17 +297,18 @@ export default function SuperAdmin() {
                 <thead>
                   <tr>
                     <th style={{ paddingLeft: 20 }}>Company & Workspace</th>
-                    <th>Direct Link</th>
+                    <th>Admin & Login Link</th>
                     <th>Address / Phone</th>
                     <th style={{ textAlign: 'center' }}>Members</th>
                     <th style={{ textAlign: 'center' }}>Claims</th>
                     <th>Status</th>
-                    <th style={{ textAlign: 'right', paddingRight: 20 }}>Action</th>
+                    <th style={{ textAlign: 'right', paddingRight: 20 }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {tenants.map(t => {
                     const clientUrl = `${window.location.origin}/login?company=${t.slug || ''}`
+                    const isSwitching = switchingId === t.id
                     return (
                       <tr key={t.id}>
                         <td style={{ paddingLeft: 20 }}>
@@ -250,24 +325,39 @@ export default function SuperAdmin() {
                           </div>
                         </td>
                         <td>
-                          {t.slug ? (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                              <span style={{ fontSize: 12, background: 'var(--surface-sunken)', padding: '3px 8px', borderRadius: 4, fontFamily: 'monospace' }}>
-                                ?company={t.slug}
-                              </span>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-sm"
-                                style={{ padding: 4 }}
-                                title="Copy client workspace link"
-                                onClick={() => copyToClipboard(clientUrl, t.id)}
-                              >
-                                {copiedId === t.id ? <Check size={12} color="#10B981" /> : <Copy size={12} />}
-                              </button>
+                          <div>
+                            <div style={{ fontWeight: 600, fontSize: 12.5 }}>
+                              {t.admin_name || 'Admin'}
                             </div>
-                          ) : (
-                            <span className="text-muted" style={{ fontSize: 12 }}>No slug</span>
-                          )}
+                            <div className="text-muted" style={{ fontSize: 11.5 }}>
+                              {t.admin_email || '—'}
+                            </div>
+                            {t.slug && (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                                <span style={{ fontSize: 11, background: 'var(--surface-sunken)', padding: '2px 6px', borderRadius: 4, fontFamily: 'monospace' }}>
+                                  ?company={t.slug}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost btn-sm"
+                                  style={{ padding: '2px 5px' }}
+                                  title="Copy client workspace link"
+                                  onClick={() => copyToClipboard(clientUrl, t.id)}
+                                >
+                                  {copiedId === t.id ? <Check size={11} color="#10B981" /> : <Copy size={11} />}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost btn-sm"
+                                  style={{ padding: '2px 5px' }}
+                                  title="Copy 1-Click Admin Login Link"
+                                  onClick={() => handleCopyAdminLink(t)}
+                                >
+                                  {copiedId === 'admin_link_' + t.id ? <Check size={11} color="#10B981" /> : <LinkIcon size={11} />}
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </td>
                         <td>
                           <div style={{ fontSize: 12, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -282,16 +372,31 @@ export default function SuperAdmin() {
                             {t.is_active ? 'Active' : 'Suspended'}
                           </span>
                         </td>
-                        <td style={{ textAlign: 'right', paddingRight: 20 }}>
-                          <button
-                            className={`btn btn-sm ${t.is_active ? 'btn-ghost' : 'btn-secondary'}`}
-                            onClick={() => toggleTenant(t.id, t.is_active)}
-                            title={t.is_active ? 'Suspend Workspace' : 'Activate Workspace'}
-                            style={{ gap: 5, fontSize: 12 }}
-                          >
-                            <Power size={13} color={t.is_active ? 'var(--danger)' : 'var(--success)'} />
-                            {t.is_active ? 'Suspend' : 'Activate'}
-                          </button>
+                        <td style={{ textAlign: 'right', paddingRight: 20, whiteSpace: 'nowrap' }}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                            <button
+                              className="btn btn-primary btn-sm"
+                              onClick={() => handleLoginAsTenantAdmin(t)}
+                              disabled={isSwitching}
+                              title="Sign in as Company Admin via Login Link"
+                              style={{ gap: 5, fontSize: 12 }}
+                            >
+                              {isSwitching ? (
+                                <div className="spinner" style={{ width: 12, height: 12 }} />
+                              ) : (
+                                <LogIn size={13} />
+                              )}
+                              <span>Login as Admin</span>
+                            </button>
+                            <button
+                              className={`btn btn-sm ${t.is_active ? 'btn-ghost' : 'btn-secondary'}`}
+                              onClick={() => toggleTenant(t.id, t.is_active)}
+                              title={t.is_active ? 'Suspend Workspace' : 'Activate Workspace'}
+                              style={{ gap: 4, fontSize: 12, padding: '5px 8px' }}
+                            >
+                              <Power size={13} color={t.is_active ? 'var(--danger)' : 'var(--success)'} />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     )

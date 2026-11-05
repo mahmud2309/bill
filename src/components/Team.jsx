@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { t } from '../i18n'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import {
   UserPlus, Copy, Check, Trash2, Save, AlertCircle,
-  Shield, KeyRound, Sparkles, CheckSquare, Edit3, Smartphone
+  Shield, KeyRound, Sparkles, CheckSquare, Edit3, Smartphone,
+  LogIn, Link as LinkIcon
 } from 'lucide-react'
 import {
   ROLE_LABELS, PERMISSION_KEYS, DEFAULT_ROLE_PERMISSIONS,
@@ -15,12 +17,14 @@ import CsvImport from './CsvImport'
 const ROLES = ['user', 'manager', 'finance', 'admin']
 
 export default function Team() {
-  const { user, org } = useAuth()
+  const { user, profile, org, loginWithToken } = useAuth()
+  const navigate = useNavigate()
   const [members, setMembers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState('')
+  const [switchingId, setSwitchingId] = useState('')
   const [copiedId, setCopiedId] = useState('')
 
   // Create User Form State
@@ -96,7 +100,7 @@ export default function Team() {
     setCreatedInfo(null)
 
     try {
-      const { data, error: err } = await supabase.rpc('admin_create_user', {
+      const { data: newUserId, error: err } = await supabase.rpc('admin_create_user', {
         p_email: newUser.email,
         p_password: newUser.password,
         p_name: newUser.name,
@@ -114,12 +118,25 @@ export default function Team() {
 
       if (err) throw err
 
+      let employeeToken = null
+      try {
+        const { data: linkRes } = await supabase.rpc('admin_get_user_login_link', {
+          p_user_id: newUserId,
+          p_redirect: '/profile'
+        })
+        employeeToken = linkRes?.token
+      } catch (e) {
+        console.warn('Could not fetch new employee login link:', e)
+      }
+
       setCreatedInfo({
         name: newUser.name,
         email: newUser.email,
         password: newUser.password,
         role: ROLE_LABELS[newUser.role],
-        loginUrl: `${window.location.origin}/login?company=${org.slug || ''}`
+        loginUrl: `${window.location.origin}/login?company=${org?.slug || ''}`,
+        directLoginUrl: employeeToken ? `${window.location.origin}/login?token=${employeeToken}&redirect=/profile` : null,
+        employeeToken
       })
 
       setNotice(`User account "${newUser.name}" created successfully!`)
@@ -144,6 +161,48 @@ export default function Team() {
       setError(err.message || 'Failed to create user account.')
     } finally {
       setBusy('')
+    }
+  }
+
+  const handleLoginAsEmployee = async (m) => {
+    setError('')
+    setNotice('')
+    setSwitchingId(m.id)
+    try {
+      const { data: linkRes, error: linkErr } = await supabase.rpc('admin_get_user_login_link', {
+        p_user_id: m.id,
+        p_redirect: '/profile'
+      })
+      if (linkErr) throw linkErr
+      const token = linkRes?.token
+      if (!token) throw new Error('No login token generated for member')
+
+      await loginWithToken(token, '/profile', {
+        fromRole: 'Company Admin',
+        fromName: profile?.employee_name || 'Company Admin',
+        fromEmail: profile?.email || user.email,
+        returnPath: '/team'
+      })
+      navigate('/profile')
+    } catch (err) {
+      setError(err.message || 'Failed to switch to employee profile')
+    } finally {
+      setSwitchingId('')
+    }
+  }
+
+  const handleCopyEmployeeLink = async (m) => {
+    try {
+      const { data: linkRes, error: linkErr } = await supabase.rpc('admin_get_user_login_link', {
+        p_user_id: m.id,
+        p_redirect: '/profile'
+      })
+      if (linkErr) throw linkErr
+      const token = linkRes?.token
+      const url = `${window.location.origin}/login?token=${token}&redirect=/profile`
+      copyToClipboard(url, 'emp_link_' + m.id)
+    } catch (err) {
+      setError(err.message || 'Failed to generate Employee Login Link')
     }
   }
 
@@ -253,14 +312,15 @@ export default function Team() {
               <button
                 className="btn btn-secondary btn-sm"
                 onClick={() => {
-                  const text = `Hello ${createdInfo.name},\nYour ${org.name} BillFlow account is ready!\nLogin URL: ${createdInfo.loginUrl}\nEmail: ${createdInfo.email}\nPassword: ${createdInfo.password}\nRole: ${createdInfo.role}\n\nPlease sign in to submit and track your travel claims.`
+                  const directPart = createdInfo.directLoginUrl ? `\n1-Click Profile Login: ${createdInfo.directLoginUrl}` : ''
+                  const text = `Hello ${createdInfo.name},\nYour ${org?.name || 'Company'} BillFlow account is ready!\nLogin URL: ${createdInfo.loginUrl}${directPart}\nEmail: ${createdInfo.email}\nPassword: ${createdInfo.password}\nRole: ${createdInfo.role}\n\nPlease sign in to submit and track your travel claims.`
                   copyToClipboard(text, 'created_handover')
                 }}
               >
                 {copiedId === 'created_handover' ? <Check size={13} color="#10B981" /> : <Copy size={13} />} Copy Credentials for WhatsApp
               </button>
             </div>
-            <div className="grid-3" style={{ gap: 10 }}>
+            <div className="rg-4" style={{ gap: 10 }}>
               <div style={{ background: '#ffffff', padding: '8px 12px', borderRadius: 6, border: '1px solid var(--border)' }}>
                 <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Email</div>
                 <div style={{ fontWeight: 600, fontSize: 13 }}>{createdInfo.email}</div>
@@ -273,6 +333,23 @@ export default function Team() {
                 <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Role</div>
                 <div style={{ fontWeight: 600, fontSize: 13 }}>{createdInfo.role}</div>
               </div>
+              {createdInfo.directLoginUrl && (
+                <div style={{ background: '#ffffff', padding: '8px 12px', borderRadius: 6, border: '1px solid var(--border)' }}>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>1-Click Login Link</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                    <span style={{ fontSize: 12, color: 'var(--primary)', fontWeight: 600 }}>Active link ready</span>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      style={{ padding: '2px 5px' }}
+                      title="Copy 1-Click Employee Login Link"
+                      onClick={() => copyToClipboard(createdInfo.directLoginUrl, 'created_direct')}
+                    >
+                      {copiedId === 'created_direct' ? <Check size={11} color="#10B981" /> : <Copy size={11} />}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -353,6 +430,32 @@ export default function Team() {
                           </span>
                         </td>
                         <td style={{ paddingRight: 20, whiteSpace: 'nowrap', textAlign: 'right' }}>
+                          {!isSelf && (
+                            <>
+                              <button
+                                className="btn btn-primary btn-sm"
+                                style={{ marginRight: 6, gap: 4, fontSize: 12 }}
+                                title="Sign in as Employee and open their Profile"
+                                onClick={() => handleLoginAsEmployee(m)}
+                                disabled={switchingId === m.id}
+                              >
+                                {switchingId === m.id ? (
+                                  <div className="spinner" style={{ width: 11, height: 11 }} />
+                                ) : (
+                                  <LogIn size={13} />
+                                )}
+                                <span>Profile Link</span>
+                              </button>
+                              <button
+                                className="btn btn-ghost btn-sm"
+                                style={{ marginRight: 6, padding: '5px 7px' }}
+                                title="Copy 1-Click Employee Login Link"
+                                onClick={() => handleCopyEmployeeLink(m)}
+                              >
+                                {copiedId === 'emp_link_' + m.id ? <Check size={13} color="#10B981" /> : <LinkIcon size={13} />}
+                              </button>
+                            </>
+                          )}
                           <button
                             className="btn btn-secondary btn-sm"
                             style={{ marginRight: 6, gap: 4, fontSize: 12 }}
