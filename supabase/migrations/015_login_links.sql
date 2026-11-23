@@ -20,6 +20,75 @@ create table if not exists public.user_access_links (
 alter table public.user_access_links enable row level security;
 -- No direct select/update/delete policies for client users: all operations handled via SECURITY DEFINER RPCs
 
+-- 1.1 Trigger to ensure auth.users string columns are NEVER null (prevents GoTrue 500 error)
+create or replace function public.clean_auth_user_tokens()
+returns trigger language plpgsql security definer as $$
+begin
+  new.confirmation_token := coalesce(new.confirmation_token, '');
+  new.recovery_token := coalesce(new.recovery_token, '');
+  new.email_change_token_new := coalesce(new.email_change_token_new, '');
+  new.email_change_token_current := coalesce(new.email_change_token_current, '');
+  new.email_change := coalesce(new.email_change, '');
+  new.phone_change := coalesce(new.phone_change, '');
+  new.phone_change_token := coalesce(new.phone_change_token, '');
+  new.reauthentication_token := coalesce(new.reauthentication_token, '');
+  return new;
+end;
+$$;
+
+drop trigger if exists ensure_auth_user_tokens on auth.users;
+create trigger ensure_auth_user_tokens
+before insert or update on auth.users
+for each row execute function public.clean_auth_user_tokens();
+
+-- 1.2 One-time repair for any existing users
+update auth.users
+set 
+  confirmation_token = coalesce(confirmation_token, ''),
+  recovery_token = coalesce(recovery_token, ''),
+  email_change_token_new = coalesce(email_change_token_new, ''),
+  email_change_token_current = coalesce(email_change_token_current, ''),
+  email_change = coalesce(email_change, ''),
+  phone_change = coalesce(phone_change, ''),
+  phone_change_token = coalesce(phone_change_token, ''),
+  reauthentication_token = coalesce(reauthentication_token, '');
+
+-- Ensure matching auth.identities
+insert into auth.identities (
+  id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at
+)
+select 
+  gen_random_uuid(),
+  id,
+  jsonb_build_object('sub', id::text, 'email', email),
+  'email',
+  id::text,
+  now(),
+  now(),
+  now()
+from auth.users
+where id not in (select user_id from auth.identities where provider = 'email')
+on conflict do nothing;
+
+update auth.identities
+set provider_id = user_id::text
+where provider = 'email' and provider_id != user_id::text;
+
+-- 1.3 Ensure SuperAdmin accounts belong strictly to the platform and never to a tenant company
+update public.profiles
+set org_id = null
+where is_super_admin = true;
+
+create or replace function public.promote_super_admin(p_email text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  update public.profiles
+  set is_super_admin = true,
+      org_id = null
+  where lower(email) = lower(trim(p_email));
+end;
+$$;
+
 -- Helper to generate unique link tokens
 create or replace function public.gen_login_token()
 returns text language sql stable as $$
@@ -370,7 +439,8 @@ begin
   v_user_id := gen_random_uuid();
   insert into auth.users (
     instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
-    raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token,
+    email_change, email_change_token_new, email_change_token_current, phone_change, phone_change_token, reauthentication_token
   ) values (
     '00000000-0000-0000-0000-000000000000',
     v_user_id,
@@ -383,8 +453,7 @@ begin
     jsonb_build_object('employee_name', coalesce(trim(p_admin_name), 'Company Admin')),
     now(),
     now(),
-    '',
-    ''
+    '', '', '', '', '', '', '', ''
   );
 
   -- Link auth.identities
@@ -396,7 +465,7 @@ begin
         v_user_id,
         jsonb_build_object('sub', v_user_id::text, 'email', v_clean_email),
         'email',
-        v_clean_email,
+        v_user_id::text,
         now(),
         now(),
         now()
@@ -531,7 +600,8 @@ begin
   v_user_id := gen_random_uuid();
   insert into auth.users (
     instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
-    raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token,
+    email_change, email_change_token_new, email_change_token_current, phone_change, phone_change_token, reauthentication_token
   ) values (
     '00000000-0000-0000-0000-000000000000',
     v_user_id,
@@ -549,8 +619,7 @@ begin
     ),
     now(),
     now(),
-    '',
-    ''
+    '', '', '', '', '', '', '', ''
   );
 
   -- Link auth.identities
@@ -562,7 +631,7 @@ begin
         v_user_id,
         jsonb_build_object('sub', v_user_id::text, 'email', v_clean_email),
         'email',
-        v_clean_email,
+        v_user_id::text,
         now(),
         now(),
         now()

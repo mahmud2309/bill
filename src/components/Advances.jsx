@@ -25,11 +25,11 @@ export default function Advances() {
     if (!isFinance) q = q.eq('user_id', user.id)
     const [a, m, r] = await Promise.all([
       q,
-      isFinance ? supabase.from('profiles').select('id, employee_name, email').eq('org_id', org.id) : Promise.resolve({ data: [] }),
+      isFinance ? supabase.from('profiles').select('id, employee_name, email, is_super_admin').eq('org_id', org.id).or('is_super_admin.is.null,is_super_admin.eq.false') : Promise.resolve({ data: [] }),
       isFinance ? supabase.from('travel_requests').select('id, user_id, destination, start_date, advance_requested').eq('status', 'approved') : Promise.resolve({ data: [] }),
     ])
     if (a.error) setError(a.error.message)
-    setList(a.data || []); setMembers(m.data || []); setRequests(r.data || [])
+    setList(a.data || []); setMembers((m.data || []).filter(x => !x.is_super_admin)); setRequests(r.data || [])
     setLoading(false)
   }
   useEffect(() => { if (org) load() }, [org?.id, isFinance])

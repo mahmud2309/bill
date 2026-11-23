@@ -158,7 +158,7 @@ function NavLinksList({ onNavigate }) {
 }
 
 function Sidebar() {
-  const { user, profile, org, role, signOut } = useAuth()
+  const { user, profile, org, role, isSuperAdmin, signOut } = useAuth()
   const navigate = useNavigate()
 
   const handleLogout = async () => {
@@ -171,12 +171,24 @@ function Sidebar() {
 
   return (
     <aside className="sidebar">
-      <NavLink to="/dashboard" className="sb-brand">
+      <NavLink to={isSuperAdmin ? "/platform" : "/dashboard"} className="sb-brand">
         <div className="nav-logo">B</div>
         <span className="sb-brand-name">BillFlow</span>
       </NavLink>
 
-      {org && (
+      {isSuperAdmin && !org ? (
+        <div className="org-chip" style={{ background: '#f5f3ff', border: '1px solid #ddd6fe' }}>
+          <div className="org-chip-logo" style={{ background: 'var(--primary)', color: '#fff' }}>⚡</div>
+          <div style={{ minWidth: 0, lineHeight: 1.25 }}>
+            <div style={{ fontWeight: 600, fontSize: 12.5, color: 'var(--primary)' }}>
+              BillFlow Platform
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+              Super Administrator
+            </div>
+          </div>
+        </div>
+      ) : org ? (
         <div className="org-chip">
           <div className="org-chip-logo">{org.name.slice(0, 1).toUpperCase()}</div>
           <div style={{ minWidth: 0, lineHeight: 1.25 }}>
@@ -188,7 +200,7 @@ function Sidebar() {
             </div>
           </div>
         </div>
-      )}
+      ) : null}
 
       <nav className="sb-nav">
         <NavLinksList />
@@ -209,7 +221,7 @@ function Sidebar() {
 }
 
 function MobileDrawer({ isOpen, onClose }) {
-  const { user, profile, org, role, signOut } = useAuth()
+  const { user, profile, org, role, isSuperAdmin, signOut } = useAuth()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -240,7 +252,11 @@ function MobileDrawer({ isOpen, onClose }) {
             <div className="nav-logo">B</div>
             <div>
               <div style={{ fontWeight: 700, fontSize: 15 }}>BillFlow</div>
-              {org && (
+              {isSuperAdmin && !org ? (
+                <div style={{ fontSize: 11, color: 'var(--primary)', fontWeight: 600 }}>
+                  ⚡ Platform SuperAdmin
+                </div>
+              ) : org && (
                 <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                   {org.name} · {ROLE_LABELS[role] || role}
                 </div>

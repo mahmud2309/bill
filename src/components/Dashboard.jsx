@@ -44,7 +44,7 @@ export default function Dashboard() {
     if (isAdmin || !canCreateBill) {
       Promise.all([
         supabase.from('claims').select('*').order('created_at', { ascending: false }).limit(20),
-        supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('org_id', org?.id || profile?.org_id)
+        supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('org_id', org?.id || profile?.org_id).or('is_super_admin.is.null,is_super_admin.eq.false')
       ]).then(([{ data: cData, error: cErr }, { count, error: mErr }]) => {
         if (cErr) setError(cErr.message)
         if (cData) setClaims(cData)

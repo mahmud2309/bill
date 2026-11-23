@@ -1,11 +1,18 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import {
+  downloadBackupJSON,
+  downloadBackupExcel,
+  inspectBackupPayload,
+  BACKUP_TABLES,
+} from '../utils/backup'
+import {
   Building2, Plus, Copy, Check, ShieldCheck, Users,
   FileText, ExternalLink, Power, AlertCircle, Sparkles,
-  LogIn, Link as LinkIcon
+  LogIn, Link as LinkIcon, Database, Download, Upload,
+  FileSpreadsheet, FileJson, RefreshCw, History, CheckCircle2
 } from 'lucide-react'
 
 export default function SuperAdmin() {
@@ -19,6 +26,23 @@ export default function SuperAdmin() {
   const [busy, setBusy] = useState(false)
   const [switchingId, setSwitchingId] = useState('')
   const [copiedId, setCopiedId] = useState('')
+
+  // Tab / View state: 'workspaces' | 'backup'
+  const [activeTab, setActiveTab] = useState('workspaces')
+
+  // Backup & Restore state
+  const [backupScopeOrg, setBackupScopeOrg] = useState('all')
+  const [includeAuditLog, setIncludeAuditLog] = useState(true)
+  const [backupBusy, setBackupBusy] = useState('') // '', 'json', 'excel', 'tenant_<id>', 'restore'
+  const [backupHistory, setBackupHistory] = useState([])
+  const [historyLoading, setHistoryLoading] = useState(false)
+
+  // Restore state
+  const fileInputRef = useRef(null)
+  const [restorePreview, setRestorePreview] = useState(null)
+  const [restoreFileName, setRestoreFileName] = useState('')
+  const [restoreOverwrite, setRestoreOverwrite] = useState(false)
+  const [restoreResult, setRestoreResult] = useState(null)
 
   // Form for new tenant
   const [form, setForm] = useState({
@@ -46,9 +70,127 @@ export default function SuperAdmin() {
     }
   }
 
+  const loadBackupHistory = async () => {
+    setHistoryLoading(true)
+    try {
+      const { data, error: err } = await supabase.rpc('super_list_backup_history', { p_limit: 20 })
+      if (!err && data) {
+        setBackupHistory(data)
+      }
+    } catch {
+      // Ignore if migration 016 is not yet applied
+    } finally {
+      setHistoryLoading(false)
+    }
+  }
+
   useEffect(() => {
     loadTenants()
+    loadBackupHistory()
   }, [])
+
+  // Client-side fallback in case RPC super_export_backup isn't applied yet
+  const fetchBackupPayload = async (orgId = null, includeAudit = true, logAction = 'export_json') => {
+    const { data, error: rpcErr } = await supabase.rpc('super_export_backup', {
+      p_org_id: orgId,
+      p_include_audit: includeAudit,
+      p_log_action: logAction,
+    })
+    if (!rpcErr && data) return data
+
+    // If RPC is missing (migration 016 not yet run in Supabase SQL Editor), alert clearly with instructions
+    throw new Error(
+      rpcErr?.message?.includes('super_export_backup')
+        ? 'Backup RPC not found in database. Please run migration 016_superadmin_backup.sql in your Supabase SQL Editor.'
+        : (rpcErr?.message || 'Failed to export backup data.')
+    )
+  }
+
+  const handleExportBackup = async (format = 'json', customOrgId = null) => {
+    setError('')
+    setNotice('')
+    const targetOrgId = customOrgId !== null ? customOrgId : (backupScopeOrg === 'all' ? null : backupScopeOrg)
+    const busyKey = customOrgId ? `tenant_${customOrgId}` : format
+    setBackupBusy(busyKey)
+
+    try {
+      const logAction = format === 'excel' ? 'export_excel' : 'export_json'
+      const payload = await fetchBackupPayload(targetOrgId, includeAuditLog, logAction)
+
+      const tenantObj = targetOrgId ? tenants.find(t => t.id === targetOrgId) : null
+      const slugPrefix = tenantObj
+        ? `billflow-backup-${tenantObj.slug || tenantObj.name?.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'workspace'}`
+        : 'billflow-full-platform-backup'
+
+      if (format === 'excel') {
+        await downloadBackupExcel(payload, slugPrefix)
+        setNotice(`Excel multi-sheet backup downloaded (${tenantObj ? tenantObj.name : 'All Workspaces'}).`)
+      } else {
+        downloadBackupJSON(payload, slugPrefix)
+        setNotice(`Full JSON system snapshot downloaded (${tenantObj ? tenantObj.name : 'All Workspaces'}).`)
+      }
+
+      loadBackupHistory()
+    } catch (err) {
+      setError(err.message || 'Backup export failed.')
+    } finally {
+      setBackupBusy('')
+    }
+  }
+
+  const handleSelectRestoreFile = async (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setError('')
+    setNotice('')
+    setRestoreResult(null)
+
+    try {
+      const text = await file.text()
+      const parsed = JSON.parse(text)
+      const summary = inspectBackupPayload(parsed)
+      setRestoreFileName(file.name)
+      setRestorePreview(summary)
+    } catch (err) {
+      setRestorePreview(null)
+      setRestoreFileName('')
+      setError(err.message || 'Invalid JSON backup file.')
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  const handleRunRestore = async () => {
+    if (!restorePreview?.raw) return
+    setError('')
+    setNotice('')
+    setBackupBusy('restore')
+
+    try {
+      const { data, error: err } = await supabase.rpc('super_restore_backup', {
+        p_backup: restorePreview.raw,
+        p_overwrite: restoreOverwrite,
+      })
+      if (err) {
+        throw new Error(
+          err.message?.includes('super_restore_backup')
+            ? 'Restore RPC not found. Please run migration 016_superadmin_backup.sql in your Supabase SQL Editor.'
+            : err.message
+        )
+      }
+
+      setRestoreResult(data)
+      setNotice('Backup restored successfully! All workspaces and records have been synchronized.')
+      setRestorePreview(null)
+      setRestoreFileName('')
+      await loadTenants()
+      await loadBackupHistory()
+    } catch (err) {
+      setError(err.message || 'Failed to restore backup.')
+    } finally {
+      setBackupBusy('')
+    }
+  }
 
   const handleNameChange = (val) => {
     const slugSuggestion = val
@@ -185,23 +327,51 @@ export default function SuperAdmin() {
       <div className="container">
         
         {/* Header */}
-        <div className="page-header" style={{ alignItems: 'flex-start' }}>
+        <div className="page-header" style={{ alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
           <div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', borderRadius: 999, background: 'rgba(79, 70, 229, 0.1)', color: 'var(--primary)', fontSize: 12, fontWeight: 600, marginBottom: 8 }}>
               <ShieldCheck size={14} /> Master Platform Control
             </div>
-            <h1 className="page-title">SaaS Workspace Management</h1>
+            <h1 className="page-title">SaaS Workspace & Backup Center</h1>
             <p className="page-sub">
-              Provision fresh client systems under your domain, manage workspaces, and monitor platform usage.
+              Provision client systems, manage workspaces, and run full-platform or per-company data backups.
             </p>
           </div>
-          <button className="btn btn-primary" onClick={() => { setShowModal(true); setCreatedTenant(null); setError('') }}>
-            <Plus size={16} /> Provision Fresh System
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className={`btn ${activeTab === 'backup' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setActiveTab(activeTab === 'backup' ? 'workspaces' : 'backup')}
+            >
+              <Database size={15} />
+              <span>{activeTab === 'backup' ? 'View Workspaces' : 'Data Backup & Restore'}</span>
+            </button>
+            <button className="btn btn-primary" onClick={() => { setShowModal(true); setCreatedTenant(null); setError('') }}>
+              <Plus size={16} /> Provision Fresh System
+            </button>
+          </div>
+        </div>
+
+        {/* Navigation Segmented Pills */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20, borderBottom: '1px solid var(--border)', paddingBottom: 12 }}>
+          <button
+            type="button"
+            className={`btn btn-sm ${activeTab === 'workspaces' ? 'btn-primary' : 'btn-ghost'}`}
+            onClick={() => setActiveTab('workspaces')}
+          >
+            <Building2 size={14} /> Client Workspaces ({tenants.length})
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${activeTab === 'backup' ? 'btn-primary' : 'btn-ghost'}`}
+            onClick={() => { setActiveTab('backup'); loadBackupHistory() }}
+          >
+            <Database size={14} /> Data Backup & Restore System
           </button>
         </div>
 
         {error && <div className="alert alert-error" style={{ marginBottom: 16 }}><AlertCircle size={15} />{error}</div>}
-        {notice && <div className="alert alert-success" style={{ marginBottom: 16 }}>{notice}</div>}
+        {notice && <div className="alert alert-success" style={{ marginBottom: 16 }}><CheckCircle2 size={15} />{notice}</div>}
 
         {/* KPI Strip */}
         <div className="grid-4" style={{ marginBottom: 24 }}>
@@ -221,11 +391,294 @@ export default function SuperAdmin() {
             <div className="stat-foot">TA/DA vouchers created</div>
           </div>
           <div className="card stat-card">
-            <div className="stat-label"><span className="stat-dot" style={{ background: '#F59E0B' }} />Platform Host</div>
-            <div className="stat-value" style={{ fontSize: 16, marginTop: 8 }}>{window.location.host}</div>
-            <div className="stat-foot">Master domain active</div>
+            <div className="stat-label"><span className="stat-dot" style={{ background: '#F59E0B' }} />BackupSnapshots</div>
+            <div className="stat-value">{backupHistory.length}</div>
+            <div className="stat-foot">
+              {backupHistory[0]?.created_at
+                ? `Last: ${new Date(backupHistory[0].created_at).toLocaleDateString('en-GB')}`
+                : 'Ready to export'}
+            </div>
           </div>
         </div>
+
+        {/* ═══════════════════════════════════════════════════════════════════════
+            TAB 2: DATA BACKUP & RESTORE CENTER
+           ═══════════════════════════════════════════════════════════════════════ */}
+        {activeTab === 'backup' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20, marginBottom: 28 }}>
+            <div className="rg-2" style={{ gap: 20, alignItems: 'start' }}>
+              
+              {/* Left Card: Export Backup */}
+              <div className="card" style={{ padding: 20 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+                  <div className="icon-tile">
+                    <Download size={18} />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: 15 }}>Export Platform / Workspace Backup</div>
+                    <div className="text-muted" style={{ fontSize: 12 }}>
+                      Download a complete point-in-time snapshot of all database tables.
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 14 }}>
+                  <div className="form-group">
+                    <label className="form-label">Backup Scope</label>
+                    <select
+                      className="form-select"
+                      value={backupScopeOrg}
+                      onChange={e => setBackupScopeOrg(e.target.value)}
+                    >
+                      <option value="all">🌐 Full Platform (All {tenants.length} Client Workspaces)</option>
+                      {tenants.map(t => (
+                        <option key={t.id} value={t.id}>
+                          🏢 {t.name} ({t.slug || 'no-slug'}) — {t.member_count} users, {t.claim_count} claims
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer', userSelect: 'none' }}>
+                    <input
+                      type="checkbox"
+                      checked={includeAuditLog}
+                      onChange={e => setIncludeAuditLog(e.target.checked)}
+                      style={{ width: 15, height: 15, accentColor: 'var(--primary)' }}
+                    />
+                    <span>Include Audit Trail logs (up to 5,000 recent events)</span>
+                  </label>
+
+                  <div style={{ background: 'var(--surface-sunken)', padding: '10px 12px', borderRadius: 8, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                    <strong>Included modules:</strong> Organizations, Users & Permissions, Travel Policies, TA/DA Claims, Approval Chains, Claim Edit History, Deleted Claims Archive, Receipt Metadata, Travel Requests, Cash Advances, Budgets & Delegations.
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      disabled={!!backupBusy}
+                      onClick={() => handleExportBackup('json')}
+                      style={{ flex: 1, justifyContent: 'center' }}
+                    >
+                      {backupBusy === 'json' ? <div className="spinner" /> : <FileJson size={16} />}
+                      <span>Download Full JSON Snapshot</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      disabled={!!backupBusy}
+                      onClick={() => handleExportBackup('excel')}
+                      style={{ flex: 1, justifyContent: 'center' }}
+                    >
+                      {backupBusy === 'excel' ? <div className="spinner" /> : <FileSpreadsheet size={16} color="#059669" />}
+                      <span>Export Multi-Sheet Excel (.xlsx)</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Card: Restore from Backup */}
+              <div className="card" style={{ padding: 20 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+                  <div className="icon-tile" style={{ background: '#ECFDF5', color: '#059669' }}>
+                    <Upload size={18} />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: 15 }}>Restore Data from JSON Snapshot</div>
+                    <div className="text-muted" style={{ fontSize: 12 }}>
+                      Upload a previously exported BillFlow `.json` backup file to restore records.
+                    </div>
+                  </div>
+                </div>
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".json,application/json"
+                  style={{ display: 'none' }}
+                  onChange={handleSelectRestoreFile}
+                />
+
+                {!restorePreview ? (
+                  <div
+                    onClick={() => fileInputRef.current?.click()}
+                    style={{
+                      border: '2px dashed var(--border-strong)',
+                      borderRadius: 10,
+                      padding: '28px 18px',
+                      textAlign: 'center',
+                      cursor: 'pointer',
+                      background: 'var(--bg-subtle)',
+                      marginTop: 14,
+                    }}
+                  >
+                    <Upload size={26} color="var(--primary)" style={{ margin: '0 auto 8px' }} />
+                    <div style={{ fontWeight: 600, fontSize: 13.5 }}>Click to select a `.json` backup file</div>
+                    <div className="text-muted" style={{ fontSize: 12, marginTop: 4 }}>
+                      Supports full platform snapshots or single-workspace backup files
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ marginTop: 14, border: '1px solid var(--border)', borderRadius: 10, padding: 14, background: 'var(--bg-subtle)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--primary)' }}>
+                          {restoreFileName}
+                        </div>
+                        <div className="text-muted" style={{ fontSize: 11.5 }}>
+                          Scope: <strong>{restorePreview.scope}</strong>
+                          {restorePreview.exportedAt && ` · Exported ${new Date(restorePreview.exportedAt).toLocaleString('en-GB')}`}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => { setRestorePreview(null); setRestoreFileName('') }}
+                      >
+                        Change File
+                      </button>
+                    </div>
+
+                    {/* Record count pills */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(135px, 1fr))', gap: 6, marginBottom: 12 }}>
+                      {BACKUP_TABLES.filter(t => restorePreview.counts[t.key] > 0).map(t => (
+                        <div
+                          key={t.key}
+                          style={{
+                            background: '#fff',
+                            border: '1px solid var(--border)',
+                            borderRadius: 6,
+                            padding: '5px 8px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            fontSize: 11.5,
+                          }}
+                        >
+                          <span className="text-muted">{t.label}</span>
+                          <strong>{restorePreview.counts[t.key]}</strong>
+                        </div>
+                      ))}
+                    </div>
+
+                    <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12.5, cursor: 'pointer', marginBottom: 12 }}>
+                      <input
+                        type="checkbox"
+                        checked={restoreOverwrite}
+                        onChange={e => setRestoreOverwrite(e.target.checked)}
+                        style={{ marginTop: 2, width: 15, height: 15, accentColor: 'var(--primary)' }}
+                      />
+                      <span>
+                        <strong>Overwrite existing records on conflict</strong>
+                        <span className="text-muted" style={{ display: 'block', fontSize: 11.5 }}>
+                          Unchecked (recommended): Safe Merge mode only restores missing records without overwriting live changes.
+                        </span>
+                      </span>
+                    </label>
+
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        disabled={backupBusy === 'restore'}
+                        onClick={handleRunRestore}
+                        style={{ flex: 1, justifyContent: 'center' }}
+                      >
+                        {backupBusy === 'restore' ? <div className="spinner" /> : <RefreshCw size={15} />}
+                        <span>Restore {restorePreview.totalRecords} Records Now</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        disabled={backupBusy === 'restore'}
+                        onClick={() => { setRestorePreview(null); setRestoreFileName('') }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {restoreResult && (
+                  <div style={{ marginTop: 12, padding: '10px 12px', background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: 8, fontSize: 12, color: '#065F46' }}>
+                    <strong>Restore Summary:</strong>{' '}
+                    {Object.entries(restoreResult.counts || {})
+                      .filter(([, count]) => count > 0)
+                      .map(([k, count]) => `${k}: ${count}`)
+                      .join(' · ') || 'All records verified.'}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Backup History Table */}
+            <div className="card" style={{ overflow: 'hidden' }}>
+              <div className="card-head">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <History size={16} color="var(--primary)" />
+                  <span className="card-title">Backup & Restore Activity Log</span>
+                </div>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={loadBackupHistory} disabled={historyLoading}>
+                  <RefreshCw size={13} /> Refresh
+                </button>
+              </div>
+              {historyLoading ? (
+                <div style={{ padding: 28, display: 'grid', placeItems: 'center' }}><div className="spinner" /></div>
+              ) : backupHistory.length === 0 ? (
+                <div style={{ padding: 32, textAlign: 'center' }} className="text-muted text-sm">
+                  No backup or restore events recorded yet. Export your first platform snapshot above.
+                </div>
+              ) : (
+                <div style={{ overflowX: 'auto' }}>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th style={{ paddingLeft: 20 }}>Date & Time</th>
+                        <th>Action</th>
+                        <th>Scope</th>
+                        <th>Format</th>
+                        <th>Records Summary</th>
+                        <th style={{ paddingRight: 20 }}>Performed By</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {backupHistory.map(item => {
+                        const c = item.record_counts || {}
+                        return (
+                          <tr key={item.id}>
+                            <td style={{ paddingLeft: 20, whiteSpace: 'nowrap', fontSize: 12.5 }}>
+                              {new Date(item.created_at).toLocaleString('en-GB')}
+                            </td>
+                            <td>
+                              <span className={`badge ${item.action_type === 'restore' ? 'badge-warning' : 'badge-success'}`}>
+                                {item.action_type === 'restore'
+                                  ? 'Restore'
+                                  : item.action_type === 'export_excel'
+                                  ? 'Excel Backup'
+                                  : 'JSON Backup'}
+                              </span>
+                            </td>
+                            <td style={{ fontWeight: 600, fontSize: 12.5 }}>{item.scope}</td>
+                            <td style={{ textTransform: 'uppercase', fontSize: 11.5, fontFamily: 'monospace' }}>
+                              {item.format}
+                            </td>
+                            <td style={{ fontSize: 12 }} className="text-muted">
+                              Orgs: <strong>{c.organizations ?? 0}</strong> · Users: <strong>{c.profiles ?? 0}</strong> · Claims: <strong>{c.claims ?? 0}</strong> · Requests: <strong>{c.travel_requests ?? 0}</strong>
+                              {item.notes && <div style={{ fontSize: 11, color: 'var(--primary)' }}>{item.notes}</div>}
+                            </td>
+                            <td style={{ paddingRight: 20, fontSize: 12 }}>{item.actor_email || 'SuperAdmin'}</td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Handover Card if just created */}
         {createdTenant && (
@@ -280,8 +733,20 @@ export default function SuperAdmin() {
 
         {/* Tenant Table */}
         <div className="card" style={{ overflow: 'hidden' }}>
-          <div className="card-head">
+          <div className="card-head" style={{ flexWrap: 'wrap', gap: 10 }}>
             <div className="card-title">Client Workspaces ({tenants.length})</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={!!backupBusy}
+                onClick={() => handleExportBackup('json', null)}
+                title="Download full JSON backup of all workspaces"
+              >
+                {backupBusy === 'json' ? <div className="spinner" style={{ width: 12, height: 12 }} /> : <Download size={13} />}
+                <span>Quick Full Backup (.json)</span>
+              </button>
+            </div>
           </div>
           {loading ? (
             <div style={{ padding: 40, display: 'grid', placeItems: 'center' }}><div className="spinner" /></div>
@@ -309,6 +774,7 @@ export default function SuperAdmin() {
                   {tenants.map(t => {
                     const clientUrl = `${window.location.origin}/login?company=${t.slug || ''}`
                     const isSwitching = switchingId === t.id
+                    const isBackingUpTenant = backupBusy === `tenant_${t.id}`
                     return (
                       <tr key={t.id}>
                         <td style={{ paddingLeft: 20 }}>
@@ -387,6 +853,20 @@ export default function SuperAdmin() {
                                 <LogIn size={13} />
                               )}
                               <span>Login as Admin</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => handleExportBackup('json', t.id)}
+                              disabled={!!backupBusy}
+                              title={`Download JSON Backup for ${t.name}`}
+                              style={{ gap: 4, fontSize: 12, padding: '5px 8px' }}
+                            >
+                              {isBackingUpTenant ? (
+                                <div className="spinner" style={{ width: 12, height: 12 }} />
+                              ) : (
+                                <Download size={13} />
+                              )}
                             </button>
                             <button
                               className={`btn btn-sm ${t.is_active ? 'btn-ghost' : 'btn-secondary'}`}

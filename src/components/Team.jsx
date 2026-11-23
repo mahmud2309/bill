@@ -58,10 +58,12 @@ export default function Team() {
       .from('profiles')
       .select('*')
       .eq('org_id', org.id)
+      .or('is_super_admin.is.null,is_super_admin.eq.false')
       .order('employee_name')
 
     if (mErr) setError(mErr.message)
-    setMembers(data || [])
+    const cleanMembers = (data || []).filter(m => !m.is_super_admin)
+    setMembers(cleanMembers)
     setLoading(false)
   }
 

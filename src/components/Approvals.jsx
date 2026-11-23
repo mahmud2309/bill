@@ -27,7 +27,7 @@ export default function Approvals() {
     setLoading(true); setError('')
     const [q, m, d] = await Promise.all([
       supabase.rpc('my_approval_queue'),
-      supabase.from('profiles').select('id, employee_name, email, role').eq('org_id', org.id),
+      supabase.from('profiles').select('id, employee_name, email, role, is_super_admin').eq('org_id', org.id).or('is_super_admin.is.null,is_super_admin.eq.false'),
       supabase.from('approval_delegations').select('*').order('created_at', { ascending: false }),
     ])
     if (q.error) setError(q.error.message)
@@ -36,7 +36,7 @@ export default function Approvals() {
       claim: { purpose: `Trip: ${i.request.destination} — ${i.request.purpose}`, claim_date: i.request.start_date, total_amount: i.request.estimated_cost,
                advance_bill: i.request.advance_requested, created_at: i.request.created_at, itinerary: [], policy_flags: [], fraud_flags: [], dinner: 0, end_date: i.request.end_date },
     } : { ...i, key: 'c' + i.claim_id, kind: 'claim' })
-    setItems(norm); setMembers(m.data || []); setDelegations(d.data || [])
+    setItems(norm); setMembers((m.data || []).filter(x => !x.is_super_admin)); setDelegations(d.data || [])
     setLoading(false)
   }
   useEffect(() => { if (org) load() }, [org?.id])
