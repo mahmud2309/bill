@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import {
@@ -18,6 +18,7 @@ import {
 export default function SuperAdmin() {
   const { user, profile, loginWithToken } = useAuth()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [tenants, setTenants] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -28,7 +29,11 @@ export default function SuperAdmin() {
   const [copiedId, setCopiedId] = useState('')
 
   // Tab / View state: 'workspaces' | 'backup'
-  const [activeTab, setActiveTab] = useState('workspaces')
+  const activeTab = searchParams.get('tab') === 'backup' ? 'backup' : 'workspaces'
+  const setActiveTab = (tab) => {
+    if (tab === 'backup') setSearchParams({ tab: 'backup' })
+    else setSearchParams({})
+  }
 
   // Backup & Restore state
   const [backupScopeOrg, setBackupScopeOrg] = useState('all')

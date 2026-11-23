@@ -27,7 +27,7 @@ import { ROLE_LABELS } from './utils/roles'
 import {
   LayoutDashboard, PlusCircle, History, LogOut, ShieldCheck,
   User, CheckSquare, Users, FileStack, Plane, Wallet,
-  Settings as SettingsIcon, BarChart3, ScrollText, Globe, Menu, X
+  Settings as SettingsIcon, BarChart3, ScrollText, Globe, Menu, X, Database
 } from 'lucide-react'
 
 const TITLES = {
@@ -69,10 +69,24 @@ function NavLinksList({ onNavigate }) {
   return (
     <>
       {isSuperAdmin && (
-        <NavLink to="/platform" className={link} onClick={handleClick}>
-          <Globe size={16} color="var(--primary)" />
-          <span style={{ fontWeight: 600 }}>Platform SaaS</span>
-        </NavLink>
+        <>
+          <NavLink
+            to="/platform"
+            className={() => `sb-link${pathname === '/platform' && !window.location.search.includes('tab=backup') ? ' active' : ''}`}
+            onClick={handleClick}
+          >
+            <Globe size={16} color="var(--primary)" />
+            <span style={{ fontWeight: 600 }}>Platform SaaS</span>
+          </NavLink>
+          <NavLink
+            to="/platform?tab=backup"
+            className={() => `sb-link${pathname === '/platform' && window.location.search.includes('tab=backup') ? ' active' : ''}`}
+            onClick={handleClick}
+          >
+            <Database size={16} color="#059669" />
+            <span style={{ fontWeight: 600 }}>Data Backup</span>
+          </NavLink>
+        </>
       )}
 
       <NavLink to="/dashboard" className={link} onClick={handleClick}>
