@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
 const AuthContext = createContext(null)
@@ -9,6 +9,7 @@ export function AuthProvider({ children }) {
   const [org, setOrg]         = useState(null)
   const [loading, setLoading] = useState(true)
   const [profileLoading, setProfileLoading] = useState(false)
+  const loadedUserIdRef = useRef(null)
   const [switchStack, setSwitchStack] = useState(() => {
     try {
       const saved = sessionStorage.getItem('billflow_switch_stack')
@@ -18,13 +19,15 @@ export function AuthProvider({ children }) {
     }
   })
 
-  const fetchProfile = async (uid) => {
+  const fetchProfile = async (uid, { silent = false } = {}) => {
     if (!uid) { 
+      loadedUserIdRef.current = null
       setProfile(null)
       setOrg(null)
       return null 
     }
-    setProfileLoading(true)
+    const isSameUser = loadedUserIdRef.current === uid
+    if (!silent && !isSameUser) setProfileLoading(true)
     try {
       const { data, error } = await supabase
         .from('profiles')
@@ -32,6 +35,7 @@ export function AuthProvider({ children }) {
         .eq('id', uid)
         .maybeSingle()
       if (error) console.error('Failed to load profile:', error.message)
+      loadedUserIdRef.current = uid
       setProfile(data || null)
       if (data?.org_id) {
         const { data: o, error: oErr } = await supabase.from('organizations').select('*').eq('id', data.org_id).maybeSingle()
@@ -42,7 +46,7 @@ export function AuthProvider({ children }) {
       }
       return data
     } finally {
-      setProfileLoading(false)
+      if (!silent && !isSameUser) setProfileLoading(false)
     }
   }
 
@@ -55,10 +59,27 @@ export function AuthProvider({ children }) {
       console.error('Failed to restore session:', e)
     }).finally(() => setLoading(false))
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       const u = session?.user ?? null
-      setUser(u)
-      fetchProfile(u?.id).catch((e) => console.error('Failed to load profile:', e))
+      const nextUid = u?.id ?? null
+      const prevUid = loadedUserIdRef.current
+
+      // Keep same user reference if the user ID hasn't changed on tab focus / token refresh
+      setUser((prev) => (prev?.id === nextUid ? prev : u))
+
+      if (!nextUid) {
+        loadedUserIdRef.current = null
+        setProfile(null)
+        setOrg(null)
+        return
+      }
+
+      // When returning to tab (SIGNED_IN / TOKEN_REFRESHED for already loaded user), do not unmount UI
+      if (prevUid === nextUid && (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
+        return
+      }
+
+      fetchProfile(nextUid, { silent: prevUid === nextUid }).catch((e) => console.error('Failed to load profile:', e))
     })
 
     return () => subscription.unsubscribe()
@@ -68,6 +89,7 @@ export function AuthProvider({ children }) {
   const signUp  = (email, password) => supabase.auth.signUp({ email, password })
   const signOut = () => {
     sessionStorage.removeItem('billflow_switch_stack')
+    sessionStorage.removeItem('billflow_claim_draft_active')
     setSwitchStack([])
     return supabase.auth.signOut()
   }
@@ -174,7 +196,7 @@ export function AuthProvider({ children }) {
     }
   }
 
-  const refreshProfile = () => fetchProfile(user?.id)
+  const refreshProfile = () => fetchProfile(user?.id, { silent: true })
 
   const isSuperAdmin = !!profile?.is_super_admin
   const role = profile?.role || 'user'

@@ -70,22 +70,73 @@ export default function CreateClaim() {
   const [aiInput, setAiInput] = useState('')
   const [profileMissing, setProfileMissing] = useState(false)
 
-  const [form, setForm] = useState({
-    employeeName: '', employeeId: '', designation: '', department: '',
-    purpose: '', claimDate: new Date().toISOString().split('T')[0],
-    tripType: 'outstation', cityTier: '',
-    advanceBill: '0', meals: {
-      Breakfast: { selected: false, amount: '0', remark: '' },
-      Lunch: { selected: false, amount: '0', remark: '' },
-      Dinner: { selected: false, amount: '0', remark: '' }
-    },
+  const draftKey = user?.id ? `billflow_claim_draft_${user.id}` : null
+
+  const [form, setForm] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('billflow_claim_draft_active')
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        if (parsed?.form) return parsed.form
+      }
+    } catch {}
+    return {
+      employeeName: '', employeeId: '', designation: '', department: '',
+      purpose: '', claimDate: new Date().toISOString().split('T')[0],
+      tripType: 'outstation', cityTier: '',
+      advanceBill: '0', meals: {
+        Breakfast: { selected: false, amount: '0', remark: '' },
+        Lunch: { selected: false, amount: '0', remark: '' },
+        Dinner: { selected: false, amount: '0', remark: '' }
+      },
+    }
   })
 
-  const [rows, setRows] = useState([newRow()])
-  const [extraCosts, setExtraCosts] = useState([])
-  const [extras, setExtras] = useState({ km: '', rate: '', requestId: '', advanceId: '' })
+  const [rows, setRows] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('billflow_claim_draft_active')
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        if (Array.isArray(parsed?.rows) && parsed.rows.length > 0) return parsed.rows
+      }
+    } catch {}
+    return [newRow()]
+  })
+  const [extraCosts, setExtraCosts] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('billflow_claim_draft_active')
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        if (Array.isArray(parsed?.extraCosts)) return parsed.extraCosts
+      }
+    } catch {}
+    return []
+  })
+  const [extras, setExtras] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('billflow_claim_draft_active')
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        if (parsed?.extras) return parsed.extras
+      }
+    } catch {}
+    return { km: '', rate: '', requestId: '', advanceId: '' }
+  })
   const [receipts, setReceipts] = useState([])
   const [policy, setPolicy] = useState(null)
+
+  // Save draft automatically so switching pages/tabs never loses form input
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('billflow_claim_draft_active', JSON.stringify({
+        userId: user?.id || null,
+        form,
+        rows,
+        extraCosts,
+        extras
+      }))
+    } catch {}
+  }, [user?.id, form, rows, extraCosts, extras])
 
   // Auto-load employee profile from profiles table (or metadata fallback)
   useEffect(() => {
@@ -310,6 +361,7 @@ export default function CreateClaim() {
           ocr_amount: r.ocr_amount === '' || r.ocr_amount == null ? null : toNum(r.ocr_amount), ocr_text: r.ocr_text || null,
         }).eq('id', r.id)
       }
+      sessionStorage.removeItem('billflow_claim_draft_active')
       navigate('/history')
     } catch (e) {
       setError(e.message || 'Failed to submit claim.')
